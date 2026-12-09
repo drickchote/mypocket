@@ -1,6 +1,7 @@
 mod migrations;
 
-use tauri::{Manager, WindowEvent};
+use tauri::{LogicalSize, Manager, PhysicalPosition, WindowEvent};
+use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
 /// Mostra e foca a janela principal (usado pelo clique no widget).
 #[tauri::command]
@@ -32,6 +33,12 @@ pub fn run() {
                 .add_migrations(migrations::DB_URL, migrations::migrations())
                 .build(),
         )
+        .plugin(
+            // Lembra posição e tamanho (não a visibilidade: a tela principal sempre começa oculta).
+            tauri_plugin_window_state::Builder::default()
+                .with_state_flags(StateFlags::POSITION | StateFlags::SIZE)
+                .build(),
+        )
         .on_window_event(|window, event| {
             // Fechar não encerra o app: as janelas só se escondem (sair pela bandeja).
             if let WindowEvent::CloseRequested { api, .. } = event {
@@ -44,6 +51,8 @@ pub fn run() {
             if std::env::var_os("MYPOCKET_SHOW_MAIN").is_some() {
                 show_window(app.handle(), "main");
             }
+            setup_widget(app.handle());
+            place_widget_first_run(app.handle());
             #[cfg(debug_assertions)]
             debug_eval::start(app.handle().clone());
             Ok(())
@@ -51,6 +60,54 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![open_main, debug_log])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o My Pocket");
+}
+
+/// Reforça as propriedades do widget. No Linux a GtkWindow tem altura natural de 200 px e ignora
+/// a altura menor da configuração; por isso o tamanho é imposto direto no GTK.
+fn setup_widget(app: &tauri::AppHandle) {
+    let Some(w) = app.get_webview_window("widget") else { return };
+    let size = LogicalSize::new(WIDGET_WIDTH, WIDGET_HEIGHT);
+    let _ = w.set_size(size);
+    #[cfg(target_os = "linux")]
+    if let Ok(gw) = w.gtk_window() {
+        use gtk::prelude::*;
+        let (width, height) = (WIDGET_WIDTH as i32, WIDGET_HEIGHT as i32);
+        gw.set_default_size(width, height);
+        gw.set_size_request(width, height);
+        gw.resize(width, height);
+    }
+    let _ = w.set_skip_taskbar(true);
+    let _ = w.set_always_on_top(true);
+    // O gerenciador de janelas só aplica "sempre por cima" depois que a janela é mapeada.
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(800));
+        let _ = w.set_always_on_top(true);
+    });
+}
+
+const WIDGET_WIDTH: f64 = 320.0;
+const WIDGET_HEIGHT: f64 = 150.0;
+
+/// Na primeira execução (sem posição salva), coloca o widget no canto superior direito.
+fn place_widget_first_run(app: &tauri::AppHandle) {
+    let saved = app
+        .path()
+        .app_config_dir()
+        .ok()
+        .and_then(|dir| std::fs::read_to_string(dir.join(app.filename())).ok())
+        .is_some_and(|json| json.contains("\"widget\""));
+    if saved {
+        return;
+    }
+    let Some(w) = app.get_webview_window("widget") else { return };
+    let Ok(Some(monitor)) = w.primary_monitor() else { return };
+    let Ok(size) = w.outer_size() else { return };
+    let scale = monitor.scale_factor();
+    let margin = (24.0 * scale) as i32;
+    let x = monitor.position().x + monitor.size().width as i32 - size.width as i32 - margin;
+    let y = monitor.position().y + (48.0 * scale) as i32;
+    let _ = w.set_position(PhysicalPosition::new(x, y));
+    let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
 }
 
 /// Só em builds de depuração: MYPOCKET_EVAL_DIR=<pasta> executa cada `<janela>-*.js` colocado
