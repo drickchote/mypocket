@@ -3,15 +3,18 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAppData } from "@/hooks/useAppData";
 import { useClock } from "@/hooks/useClock";
+import { useQuoteScheduler } from "@/hooks/useQuoteScheduler";
 import { AdjustmentsTab } from "./AdjustmentsTab";
 import { CalendarTab } from "./CalendarTab";
 import { JobsTab } from "./JobsTab";
 import { PreferencesTab } from "./PreferencesTab";
+import { QuoteSection } from "./QuoteSection";
 import { Summary } from "./Summary";
 
 export default function MainWindow() {
   const { state, error } = useAppData();
   const now = useClock(1000);
+  useQuoteScheduler(state?.quote, state?.settings.quoteIntervalMin);
 
   if (error) {
     return (
@@ -43,7 +46,7 @@ export default function MainWindow() {
               <CalendarTab data={data} now={now} currency={settings.displayCurrency} usdBrl={quote?.value ?? null} />
             </TabsContent>
             <TabsContent value="preferencias">
-              <PreferencesTab settings={settings} />
+              <PreferencesTab settings={settings} extras={{ quoteSection: <QuoteSection quote={quote} /> }} />
             </TabsContent>
           </Tabs>
         </div>

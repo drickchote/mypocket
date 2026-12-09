@@ -1,4 +1,5 @@
 mod migrations;
+mod quote;
 
 use tauri::{LogicalSize, Manager, PhysicalPosition, WindowEvent};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
@@ -7,6 +8,12 @@ use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 #[tauri::command]
 fn open_main(app: tauri::AppHandle) {
     show_window(&app, "main");
+}
+
+/// Busca a cotação USD→BRL na internet (AwesomeAPI, com Frankfurter de reserva).
+#[tauri::command]
+async fn fetch_usd_brl() -> Result<quote::Quote, String> {
+    quote::fetch_usd_brl().await
 }
 
 /// Só imprime em builds de depuração (usado pelos testes manuais da interface).
@@ -57,7 +64,7 @@ pub fn run() {
             debug_eval::start(app.handle().clone());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![open_main, debug_log])
+        .invoke_handler(tauri::generate_handler![open_main, fetch_usd_brl, debug_log])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o My Pocket");
 }
