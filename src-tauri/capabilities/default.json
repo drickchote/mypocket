@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permiss\u00f5es das janelas do My Pocket",
+  "description": "Permissões das janelas do My Pocket",
   "windows": [
     "main",
     "widget"
@@ -16,6 +16,7 @@
     "core:window:allow-set-focus",
     "core:window:allow-start-dragging",
     "core:window:allow-set-position",
-    "window-state:default"
+    "window-state:default",
+    "autostart:default"
   ]
 }

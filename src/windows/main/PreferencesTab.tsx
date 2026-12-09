@@ -144,8 +144,12 @@ export function PreferencesTab({ settings, extras }: { settings: Settings; extra
         <Switch
           checked={settings.autostart}
           onCheckedChange={async (checked) => {
-            if (extras?.onAutostartChange) await extras.onAutostartChange(checked);
-            save({ autostart: checked });
+            try {
+              if (extras?.onAutostartChange) await extras.onAutostartChange(checked);
+              save({ autostart: checked });
+            } catch {
+              // O erro já foi mostrado; a chave volta ao estado salvo.
+            }
           }}
         />
       </Row>

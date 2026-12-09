@@ -1,6 +1,8 @@
 mod migrations;
 mod quote;
 
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{LogicalSize, Manager, PhysicalPosition, WindowEvent};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
@@ -33,7 +35,20 @@ fn show_window(app: &tauri::AppHandle, label: &str) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let mut builder = tauri::Builder::default();
+    #[cfg(desktop)]
+    {
+        // Abrir o app de novo (ex.: pelo menu de aplicativos) só mostra a tela da instância aberta.
+        builder = builder
+            .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+                show_window(app, "main");
+            }))
+            .plugin(tauri_plugin_autostart::init(
+                tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+                None,
+            ));
+    }
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(
             tauri_plugin_sql::Builder::default()
@@ -58,6 +73,7 @@ pub fn run() {
             if std::env::var_os("MYPOCKET_SHOW_MAIN").is_some() {
                 show_window(app.handle(), "main");
             }
+            build_tray(app)?;
             setup_widget(app.handle());
             place_widget_first_run(app.handle());
             #[cfg(debug_assertions)]
@@ -67,6 +83,53 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![open_main, fetch_usd_brl, debug_log])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o My Pocket");
+}
+
+fn toggle_widget(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("widget") {
+        if w.is_visible().unwrap_or(false) {
+            let _ = w.hide();
+        } else {
+            let _ = w.show();
+            let _ = w.set_always_on_top(true);
+        }
+    }
+}
+
+/// Ícone na bandeja (AppIndicator no Ubuntu): mostrar/ocultar o widget, abrir a tela e sair.
+fn build_tray(app: &tauri::App) -> tauri::Result<()> {
+    let open = MenuItem::with_id(app, "abrir", "Abrir My Pocket", true, None::<&str>)?;
+    let toggle = MenuItem::with_id(app, "widget", "Mostrar/ocultar widget", true, None::<&str>)?;
+    let separator = PredefinedMenuItem::separator(app)?;
+    let quit = MenuItem::with_id(app, "sair", "Sair", true, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &toggle, &separator, &quit])?;
+
+    let mut tray = TrayIconBuilder::with_id("principal")
+        .tooltip("My Pocket")
+        .menu(&menu)
+        // No Linux o clique sempre abre o menu; nos outros sistemas o clique esquerdo abre a tela.
+        .show_menu_on_left_click(cfg!(target_os = "linux"))
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "abrir" => show_window(app, "main"),
+            "widget" => toggle_widget(app),
+            "sair" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                show_window(tray.app_handle(), "main");
+            }
+        });
+    if let Some(icon) = app.default_window_icon() {
+        tray = tray.icon(icon.clone());
+    }
+    tray.build(app)?;
+    Ok(())
 }
 
 /// Reforça as propriedades do widget. No Linux a GtkWindow tem altura natural de 200 px e ignora
