@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16241c"/>
+      <stop offset="1" stop-color="#0b120e"/>
+    </linearGradient>
+    <linearGradient id="pocket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4ade80"/>
+      <stop offset="1" stop-color="#16a34a"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="url(#bg)"/>
+  <!-- moeda saindo do bolso -->
+  <circle cx="512" cy="330" r="150" fill="#facc15"/>
+  <circle cx="512" cy="330" r="112" fill="none" stroke="#ca8a04" stroke-width="22"/>
+  <path d="M512 262 v136 M472 300 q0 -30 40 -30 q40 0 40 30 q0 28 -40 30 q-40 2 -40 32 q0 30 40 30 q40 0 40 -30"
+        fill="none" stroke="#a16207" stroke-width="20" stroke-linecap="round"/>
+  <!-- bolso -->
+  <path d="M232 420 H792 V600 Q792 820 512 860 Q232 820 232 600 Z" fill="url(#pocket)"/>
+  <path d="M232 420 H792 V470 H232 Z" fill="#15803d"/>
+  <path d="M300 520 H724 V600 Q724 760 512 792 Q300 760 300 600 Z" fill="none" stroke="#bbf7d0" stroke-opacity="0.55"
+        stroke-width="14" stroke-dasharray="34 26" stroke-linecap="round"/>
+</svg>

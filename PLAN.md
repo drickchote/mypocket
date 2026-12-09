@@ -1,6 +1,6 @@
 # PLAN — passos de implementação
 
-Cada etapa termina com um commit.
+Cada etapa termina com um commit. Status: todas as etapas concluídas.
 
 1. **Documentos** — CLAUDE.md, PLAN.md, DECISIONS.md.
 2. **Núcleo + testes** (`src/core`)

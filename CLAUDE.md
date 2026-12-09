@@ -34,3 +34,11 @@ A especificação é `docs/plano.md`; decisões tomadas fora dela ficam em `DECI
 - Novas regras de cálculo entram em `src/core` com teste.
 - Tema escuro, cor principal verde. Não adicione gráficos ao widget.
 - No Linux, `main.rs` define `GDK_BACKEND=x11` se não estiver definido (widget sempre por cima).
+- O widget tem 320×150 imposto via GTK em `setup_widget` (o GTK força 200 px de altura sem isso).
+- O app de desenvolvimento usa a mesma pasta de dados do instalado: `~/.config/com.marcos.mypocket/`.
+
+## Depuração da interface
+
+Em builds de depuração: `MYPOCKET_SHOW_MAIN=1` mostra a tela ao iniciar; `MYPOCKET_EVAL_DIR=<pasta>`
+executa cada `<janela>-*.js` colocado na pasta (ex.: `main-1.js`, `widget-1.js`) e
+`invoke("debug_log", { message })` imprime no terminal do `tauri dev`.

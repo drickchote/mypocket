@@ -56,3 +56,28 @@ Decisões tomadas onde `docs/plano.md` não era explícito. Cada uma com o motiv
     data mesmo quando vazios.
 19. **Frequência de atualização** vale só para o widget; a janela principal atualiza a cada segundo.
     O relógio também dispara na virada do dia e para quando a janela está oculta.
+
+## Plataforma e empacotamento
+
+20. **Tamanho do widget no Linux**: a GtkWindow tem altura natural de 200 px e ignora os 150 px da
+    configuração; o tamanho é imposto via GTK no `setup` (`set_size_request`/`resize`). O
+    "sempre por cima" é reaplicado 800 ms depois de a janela aparecer.
+21. **Primeira posição do widget**: canto superior direito do monitor principal; depois disso vale a
+    posição salva pelo tauri-plugin-window-state (que guarda só posição e tamanho, nunca a
+    visibilidade, para a tela principal sempre começar oculta). A posição também é salva logo após
+    cada arraste. A preferência "Posição do widget" com um canto fixo move o widget para lá a cada
+    abertura.
+22. **Fechar = ocultar**: fechar qualquer janela só a esconde; sair é pela bandeja. No Linux o clique
+    no ícone da bandeja sempre abre o menu (AppIndicator); nos outros sistemas o clique esquerdo abre a tela.
+23. **Instância única** (tauri-plugin-single-instance): abrir o app de novo mostra a tela da instância
+    já aberta, evitando dois widgets quando o autostart e o menu de aplicativos disputam.
+24. **Cotação**: comando Rust `fetch_usd_brl` com reqwest (rustls), tentando AwesomeAPI e depois a
+    Frankfurter (dois endereços). O agendamento roda na janela principal (que existe oculta o tempo
+    todo), verifica a cada minuto se passou o intervalo e, após uma falha, espera 5 min.
+25. **Escritas sem transação**: o plugin SQL usa um pool de conexões, então `BEGIN/COMMIT` em
+    chamadas separadas não é confiável. As gravações são sequenciais e pequenas.
+26. **Pacotes Linux**: `targets` = `deb` e `appimage`. Instaladores de Windows/macOS ficam para a
+    Etapa 3 do roadmap (o código não depende de Linux, exceto o ajuste de GTK em `#[cfg]`).
+27. **Ferramentas de depuração** (só em builds de depuração): `MYPOCKET_SHOW_MAIN=1` abre a tela ao
+    iniciar e `MYPOCKET_EVAL_DIR=<pasta>` executa arquivos `<janela>-*.js` na janela correspondente,
+    usado para testar a interface sem mouse. O comando `debug_log` não faz nada em release.

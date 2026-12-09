@@ -62,6 +62,18 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "category": "Finance",
+    "shortDescription": "Quanto você está ganhando agora, em tempo real",
+    "longDescription": "My Pocket mostra, num widget sempre visível, quanto você ganha enquanto trabalha, calculado pelo horário de cada fonte de receita.",
+    "copyright": "© 2026 Marcos Santos",
+    "linux": {
+      "deb": {
+        "section": "utils"
+      },
+      "appimage": {
+        "bundleMediaFramework": false
+      }
+    }
   }
 }
