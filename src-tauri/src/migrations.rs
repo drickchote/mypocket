@@ -1,0 +1,84 @@
+use tauri_plugin_sql::{Migration, MigrationKind};
+
+/// Caminho do banco, relativo à pasta de configuração do app.
+pub const DB_URL: &str = "sqlite:mypocket.db";
+
+/// Sete tabelas do plano. Dinheiro em centavos; horários como hora de relógio ("09:00").
+pub fn migrations() -> Vec<Migration> {
+    vec![Migration {
+        version: 1,
+        description: "esquema inicial",
+        sql: r#"
+CREATE TABLE job (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nome TEXT NOT NULL,
+  cor TEXT NOT NULL DEFAULT '#22c55e',
+  moeda TEXT NOT NULL CHECK (moeda IN ('USD', 'BRL')),
+  data_inicio TEXT NOT NULL,
+  data_fim TEXT,
+  ciclo_pagamento TEXT NOT NULL DEFAULT 'mensal' CHECK (ciclo_pagamento IN ('mensal', 'quinzenal')),
+  dia_pagamento INTEGER NOT NULL DEFAULT 31,
+  max_horas_dia REAL NOT NULL DEFAULT 8,
+  arquivado_em TEXT,
+  criado_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE TABLE job_rate (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job_id INTEGER NOT NULL REFERENCES job(id) ON DELETE CASCADE,
+  taxa_hora_centavos INTEGER NOT NULL CHECK (taxa_hora_centavos >= 0),
+  vigente_desde TEXT NOT NULL,
+  UNIQUE (job_id, vigente_desde)
+);
+
+CREATE TABLE job_schedule (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job_id INTEGER NOT NULL REFERENCES job(id) ON DELETE CASCADE,
+  dia_semana INTEGER NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),
+  inicio TEXT NOT NULL,
+  fim TEXT NOT NULL
+);
+
+CREATE TABLE adjustment (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  job_id INTEGER NOT NULL REFERENCES job(id) ON DELETE CASCADE,
+  data TEXT NOT NULL,
+  tipo TEXT NOT NULL CHECK (tipo IN ('extra', 'preencher_dia', 'remover')),
+  inicio TEXT,
+  fim TEXT,
+  minutos INTEGER,
+  observacao TEXT
+);
+CREATE INDEX adjustment_job_data ON adjustment (job_id, data);
+
+CREATE TABLE month_calendar (
+  job_id INTEGER NOT NULL REFERENCES job(id) ON DELETE CASCADE,
+  ano_mes TEXT NOT NULL,
+  dias_uteis TEXT NOT NULL,
+  confirmado_em TEXT,
+  PRIMARY KEY (job_id, ano_mes)
+);
+
+CREATE TABLE exchange_rate (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  par TEXT NOT NULL DEFAULT 'USD-BRL',
+  valor REAL NOT NULL,
+  buscado_em TEXT NOT NULL,
+  fonte TEXT NOT NULL
+);
+
+CREATE TABLE settings (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  moeda_exibicao TEXT NOT NULL DEFAULT 'USD',
+  periodo_widget TEXT NOT NULL DEFAULT 'dia',
+  frequencia_modo TEXT NOT NULL DEFAULT 'tempo_real',
+  frequencia_valor INTEGER NOT NULL DEFAULT 15,
+  intervalo_cotacao_min INTEGER NOT NULL DEFAULT 60,
+  iniciar_com_sistema INTEGER NOT NULL DEFAULT 0,
+  posicao_widget TEXT NOT NULL DEFAULT 'lembrar'
+);
+INSERT INTO settings (id) VALUES (1);
+"#,
+        kind: MigrationKind::Up,
+    }]
+}

@@ -25,7 +25,8 @@ Decisões tomadas onde `docs/plano.md` não era explícito. Cada uma com o motiv
    confirmado. Só os dias da semana com horário podem ser marcados; para trabalhar num dia sem horário
    usa-se o ajuste "Preencher dia" ou "Horas extras".
 7. **Histórico de taxa**: para cada dia vale a taxa com maior `vigente_desde` ≤ dia. Dias anteriores
-   à primeira vigência usam a primeira taxa.
+   à primeira vigência usam a primeira taxa. Ao mudar a taxa no formulário, escolhe-se "vigente desde"
+   (padrão: hoje); taxas registradas depois dessa data são substituídas pela nova.
 8. **Data de fim** é inclusiva. **Fontes arquivadas** saem de todos os cálculos e do widget até serem
    desarquivadas (o histórico fica no banco).
 9. **Ciclo de pagamento**: *mensal* paga no `dia_pagamento` (limitado ao último dia do mês);
@@ -50,7 +51,8 @@ Decisões tomadas onde `docs/plano.md` não era explícito. Cada uma com o motiv
 16. **Seed**: não é automático; o estado vazio oferece "Criar exemplos" (Trabalho 1 e 2 do plano,
     início = hoje).
 17. **Moeda** formatada com símbolo pt-BR (US$ 25,00 / R$ 25,00).
-18. **Calendário de datas**: inputs nativos `type="date"`/`type="time"` (WebKitGTK os suporta), em vez
-    do date picker do shadcn, para manter o app leve.
+18. **Datas e horas**: campos de texto com máscara `dd/mm/aaaa` e `HH:MM` (24 h). Os inputs nativos do
+    WebKitGTK seguem o locale do sistema (num Ubuntu em inglês aparecem mm/dd e AM/PM) e mostram uma
+    data mesmo quando vazios.
 19. **Frequência de atualização** vale só para o widget; a janela principal atualiza a cada segundo.
     O relógio também dispara na virada do dia e para quando a janela está oculta.
