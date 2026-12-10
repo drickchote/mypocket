@@ -17,10 +17,7 @@ The widget, always on top of the other windows:
 Clicking the widget opens the main window, with the summary and the Sources, Adjustments, Workdays and
 Preferences tabs:
 
-<p>
-  <img src="docs/screenshots/main-window.png" alt="Main window with today's earnings, the per-source table and the Sources tab" width="380">
-  <img src="docs/screenshots/widget-and-main-window.png" alt="The widget above the main window" width="380">
-</p>
+![Main window with today's earnings, the per-source table and the Sources tab](docs/screenshots/main-window.png)
 
 ## Prerequisites (Ubuntu)
 
