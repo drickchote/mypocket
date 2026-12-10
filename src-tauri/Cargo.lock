@@ -2385,7 +2385,7 @@ dependencies = [
 
 [[package]]
 name = "mypocket"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "gtk",
  "reqwest 0.12.28",

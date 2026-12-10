@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,7 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { toDateKey } from "@/core/time";
 import type { CoreData, Job } from "@/core/types";
-import { createExampleJobs, deleteJob, setJobArchived } from "@/db/repo";
+import { createExampleJobs, deleteJob, setJobActive, setJobArchived } from "@/db/repo";
 import { formatDate } from "@/lib/format";
 import { maxHoursText, payText, rateText, scheduleSummary } from "@/lib/jobText";
 import { cn } from "@/lib/utils";
@@ -150,12 +151,26 @@ function JobCard({
         job.archivedAt && "opacity-60",
       )}
     >
-      <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: job.color }} />
-      <div className="min-w-0 flex-1">
+      {job.archivedAt ? (
+        <span className="mt-1.5 size-2.5 shrink-0 rounded-full" style={{ background: job.color }} />
+      ) : (
+        <Checkbox
+          className="mt-1"
+          checked={job.active}
+          onCheckedChange={(checked) => void setJobActive(job.id, checked === true)}
+          aria-label={`Somar ${job.name} no total`}
+          title={job.active ? "Somando no total (desmarque para só planejar)" : "Fora do total (marque para somar)"}
+        />
+      )}
+      <div className={cn("min-w-0 flex-1", !job.archivedAt && !job.active && "opacity-60")}>
         <div className="flex items-center gap-2">
+          {!job.archivedAt && (
+            <span className="size-2.5 shrink-0 rounded-full" style={{ background: job.color }} />
+          )}
           <p className="truncate font-medium">{job.name}</p>
           <Badge variant="secondary">{job.currency}</Badge>
           {ended && <Badge variant="outline">Encerrada</Badge>}
+          {!job.archivedAt && !job.active && <Badge variant="outline">Fora do total</Badge>}
         </div>
         <p className="text-sm text-money tabular">{rateText(job, today)}</p>
         <p className="text-xs text-muted-foreground">

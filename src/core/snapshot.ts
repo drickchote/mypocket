@@ -36,9 +36,14 @@ export interface Snapshot {
   jobs: SnapshotJob[];
 }
 
-/** Fontes consideradas nos cálculos: as não arquivadas. */
-export function visibleJobs(data: CoreData): Job[] {
-  return data.jobs.filter((j) => !j.archivedAt);
+/** Is the source counted in the totals? (not archived and marked as active) */
+export function countsInTotal(job: Job): boolean {
+  return !job.archivedAt && job.active;
+}
+
+/** Sources summed in the widget and in the summary. */
+export function countedJobs(data: CoreData): Job[] {
+  return data.jobs.filter(countsInTotal);
 }
 
 /** Valores do widget para o período escolhido. */
@@ -60,7 +65,7 @@ export function computeSnapshot(
   const jobs: SnapshotJob[] = [];
   let anyReached = false;
 
-  for (const job of visibleJobs(data)) {
+  for (const job of countedJobs(data)) {
     const day = computeJobDay(job, today, now, index);
     const total = sumJobRange(job, range, now, index);
     const display = convertCents(total.cents, job.currency, currency, usdBrl);
@@ -123,7 +128,7 @@ export interface JobInsight {
 export function computeInsights(data: CoreData, now: Date): JobInsight[] {
   const index = indexData(data);
   const today = toDateKey(now);
-  return visibleJobs(data).map((job) => {
+  return countedJobs(data).map((job) => {
     const day = computeJobDay(job, today, now, index);
     return {
       job,
@@ -138,6 +143,40 @@ export function computeInsights(data: CoreData, now: Date): JobInsight[] {
   });
 }
 
+export interface InsightTotals {
+  /** Sums in the display currency. */
+  centsPerMinute: number;
+  dayCents: number;
+  accumulatedCents: number;
+  projectionCents: number;
+  /** Some source was left out for lack of an exchange rate. */
+  missingRate: boolean;
+}
+
+/** Sums the insights of all sources in the display currency (the table's total row). */
+export function sumInsights(insights: JobInsight[], to: Currency, usdBrl: number | null): InsightTotals {
+  const totals: InsightTotals = {
+    centsPerMinute: 0,
+    dayCents: 0,
+    accumulatedCents: 0,
+    projectionCents: 0,
+    missingRate: false,
+  };
+  for (const i of insights) {
+    const from = i.job.currency;
+    const perMinute = convertCents(i.centsPerMinute, from, to, usdBrl);
+    if (perMinute === null) {
+      totals.missingRate = true;
+      continue;
+    }
+    totals.centsPerMinute += perMinute;
+    totals.dayCents += convertCents(i.dayCents, from, to, usdBrl) ?? 0;
+    totals.accumulatedCents += convertCents(i.accumulated.cents, from, to, usdBrl) ?? 0;
+    totals.projectionCents += convertCents(i.projection.cents, from, to, usdBrl) ?? 0;
+  }
+  return totals;
+}
+
 /**
  * Fontes cujo mês atual ainda não foi confirmado (alerta âmbar).
  * Só conta fontes vigentes no mês e com horário.
@@ -147,7 +186,7 @@ export function unconfirmedCurrentMonth(data: CoreData, now: Date): Job[] {
   const days = monthDays(month);
   const first = days[0];
   const last = days[days.length - 1];
-  return visibleJobs(data).filter((job) => {
+  return countedJobs(data).filter((job) => {
     if (job.startDate > last) return false;
     if (job.endDate && job.endDate < first) return false;
     if (scheduleWeekdays(job).length === 0) return false;

@@ -26,6 +26,7 @@ interface JobRow {
   dia_pagamento: number;
   max_horas_dia: number;
   arquivado_em: string | null;
+  ativo: number;
 }
 interface RateRow {
   job_id: number;
@@ -86,6 +87,7 @@ export async function loadCoreData(): Promise<CoreData> {
         payDay: r.dia_pagamento,
         maxMinutesPerDay: Math.round(Number(r.max_horas_dia) * 60),
         archivedAt: r.arquivado_em,
+        active: r.ativo !== 0,
         rates: rates
           .filter((x) => x.job_id === r.id)
           .map((x) => ({ centsPerHour: x.taxa_hora_centavos, since: x.vigente_desde })),
@@ -207,6 +209,13 @@ export async function deleteRate(jobId: number, since: DateKey): Promise<void> {
 export async function setJobArchived(id: number, archived: boolean): Promise<void> {
   const db = await getDb();
   await db.execute("UPDATE job SET arquivado_em = $1 WHERE id = $2", [archived ? nowIso() : null, id]);
+  await notifyChanged();
+}
+
+/** Turns the source on/off in the widget and summary totals (its history and projection remain). */
+export async function setJobActive(id: number, active: boolean): Promise<void> {
+  const db = await getDb();
+  await db.execute("UPDATE job SET ativo = $1 WHERE id = $2", [active ? 1 : 0, id]);
   await notifyChanged();
 }
 

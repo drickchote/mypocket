@@ -1,7 +1,7 @@
 import NumberFlow from "@number-flow/react";
 import { AlertTriangle } from "lucide-react";
 import { convertCents } from "@/core/currency";
-import { computeInsights, computeSnapshot, unconfirmedCurrentMonth } from "@/core/snapshot";
+import { computeInsights, computeSnapshot, sumInsights, unconfirmedCurrentMonth } from "@/core/snapshot";
 import type { CoreData, Currency } from "@/core/types";
 import type { ExchangeQuote } from "@/db/repo";
 import {
@@ -39,6 +39,7 @@ export function Summary({
   const usdBrl = quote?.value ?? null;
   const snap = computeSnapshot(data, now, "dia", currency, usdBrl);
   const insights = computeInsights(data, now);
+  const totals = insights.length > 1 ? sumInsights(insights, currency, usdBrl) : null;
   const unconfirmed = unconfirmedCurrentMonth(data, now);
   const perHour = snap.activeCentsPerMinute * 60;
 
@@ -110,6 +111,17 @@ export function Summary({
                 </tr>
               ))}
             </tbody>
+            {totals && (
+              <tfoot className="tabular border-t bg-muted/40 font-semibold">
+                <tr title={totals.missingRate ? "Sem cotação: fontes em outra moeda ficam de fora" : undefined}>
+                  <td className="px-2 py-1.5">Total</td>
+                  <td className="px-2 py-1.5 text-right">{formatMoney(totals.centsPerMinute, currency)}</td>
+                  <td className="px-2 py-1.5 text-right">{formatMoney(totals.dayCents, currency)}</td>
+                  <td className="px-2 py-1.5 text-right text-money">{formatMoney(totals.accumulatedCents, currency)}</td>
+                  <td className="px-2 py-1.5 text-right">{formatMoney(totals.projectionCents, currency)}</td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       )}

@@ -81,3 +81,16 @@ Decisões tomadas onde `docs/plano.md` não era explícito. Cada uma com o motiv
 27. **Ferramentas de depuração** (só em builds de depuração): `MYPOCKET_SHOW_MAIN=1` abre a tela ao
     iniciar e `MYPOCKET_EVAL_DIR=<pasta>` executa arquivos `<janela>-*.js` na janela correspondente,
     usado para testar a interface sem mouse. O comando `debug_log` não faz nada em release.
+
+## Depois da primeira versão
+
+28. **Fonte ativa no total** (coluna `job.ativo`, migração 2, padrão 1): o checkbox no card da aba Fontes
+    liga/desliga a fonte na soma do widget e do resumo, no tempo contado, no selo de estado, no alerta
+    de mês não confirmado e no aviso de sobreposição. O cálculo por dia não muda, então a aba Dias úteis
+    continua mostrando a projeção de uma fonte desligada: serve para planejar receitas novas. Fontes
+    arquivadas não têm checkbox (já ficam fora de tudo).
+29. **Migrações só para frente**: o tauri-plugin-sql (sqlx) recusa um banco com migração que o binário
+    não conhece. Depois de abrir o banco com uma versão nova, a versão antiga do app não o abre mais.
+30. **Linha de total no resumo**: com 2 fontes ou mais na tabela do resumo, aparece uma linha "Total"
+    com a soma de cada coluna na moeda de exibição (`sumInsights`). Sem cotação, fontes em outra moeda
+    ficam de fora da soma, como no widget.

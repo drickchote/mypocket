@@ -48,12 +48,21 @@ Outros comandos:
 | `npm run lint` | ESLint |
 | `cargo test --manifest-path src-tauri/Cargo.toml` | Testes do Rust (leitura da cotação) |
 | `npm run tauri build` | Gera o `.deb` e o AppImage |
+| `npm run install:app` | Gera o `.deb`, instala e abre o app |
 
 ## Instalação do .deb
 
 ```bash
+npm run install:app
+```
+
+O script `scripts/install.sh` roda testes, tipos e lint, gera o `.deb`, fecha o app se estiver aberto,
+instala por cima da versão atual (pede a senha do sudo) e abre o app. Use `npm run install:app -- --fast`
+para pular as verificações. Para fazer à mão:
+
+```bash
 npm run tauri build
-sudo apt install ./src-tauri/target/release/bundle/deb/My\ Pocket_0.1.0_amd64.deb
+sudo apt install ./src-tauri/target/release/bundle/deb/My\ Pocket_0.2.0_amd64.deb
 ```
 
 O app aparece no menu como **My Pocket**. O AppImage fica em

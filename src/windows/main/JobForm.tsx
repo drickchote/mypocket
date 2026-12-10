@@ -194,7 +194,8 @@ export function JobForm({
       { id: job?.id ?? null, schedule: input.schedule, startDate: input.startDate, endDate: input.endDate },
       data.jobs,
     );
-    if (found.length) setOverlaps(found);
+    // A source left out of the total is not counted alongside the others: no warning.
+    if (found.length && (job?.active ?? true)) setOverlaps(found);
     else void persist();
   }
 

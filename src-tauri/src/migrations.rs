@@ -5,10 +5,11 @@ pub const DB_URL: &str = "sqlite:mypocket.db";
 
 /// Sete tabelas do plano. Dinheiro em centavos; horários como hora de relógio ("09:00").
 pub fn migrations() -> Vec<Migration> {
-    vec![Migration {
-        version: 1,
-        description: "esquema inicial",
-        sql: r#"
+    vec![
+        Migration {
+            version: 1,
+            description: "esquema inicial",
+            sql: r#"
 CREATE TABLE job (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   nome TEXT NOT NULL,
@@ -79,6 +80,14 @@ CREATE TABLE settings (
 );
 INSERT INTO settings (id) VALUES (1);
 "#,
-        kind: MigrationKind::Up,
-    }]
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 2,
+            description: "fonte ativa no total",
+            // 1 = counted in the widget and summary totals; 0 = planned only (left out of the total).
+            sql: "ALTER TABLE job ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1;",
+            kind: MigrationKind::Up,
+        },
+    ]
 }

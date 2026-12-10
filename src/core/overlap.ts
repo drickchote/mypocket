@@ -30,13 +30,15 @@ function datesIntersect(a: OverlapCandidate, b: Job): boolean {
 }
 
 /**
- * Horários da fonte candidata que coincidem com outras fontes (não arquivadas e com datas que se cruzam).
+ * Hours of the candidate source that coincide with other sources (counted in the total, not archived
+ * and with intersecting dates).
  * Dias da semana com a mesma interseção são agrupados (ex.: seg–sex, 9h–12h).
  */
 export function findOverlaps(candidate: OverlapCandidate, jobs: Job[]): Overlap[] {
   const out: Overlap[] = [];
   for (const other of jobs) {
-    if (other.id === candidate.id || other.archivedAt || !datesIntersect(candidate, other)) continue;
+    if (other.id === candidate.id || other.archivedAt || !other.active) continue;
+    if (!datesIntersect(candidate, other)) continue;
     const groups: OverlapGroup[] = [];
     // Segunda primeiro, domingo por último.
     for (const wd of [1, 2, 3, 4, 5, 6, 0]) {

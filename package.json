@@ -1,7 +1,7 @@
 {
   "name": "mypocket",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,8 @@
     "tauri": "tauri",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "install:app": "bash scripts/install.sh"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",

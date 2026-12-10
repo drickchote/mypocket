@@ -14,6 +14,7 @@ import {
   payDatesInMonth,
   periodRange,
   rateFor,
+  sumInsights,
   sumJobRange,
   unconfirmedCurrentMonth,
   type Adjustment,
@@ -45,6 +46,7 @@ function job(over: Partial<Job> = {}): Job {
     payDay: 31,
     maxMinutesPerDay: 8 * 60,
     archivedAt: null,
+    active: true,
     rates: [{ centsPerHour: 2500, since: "2026-12-01" }],
     schedule: weekdays(MON_FRI, [9, 18]),
     ...over,
@@ -195,6 +197,37 @@ describe("data de fim", () => {
   });
 });
 
+describe("fonte fora do total (planejada)", () => {
+  const t1 = job({ name: "Trabalho 1" });
+  const planned = job({ name: "Freela planejado", active: false, rates: [{ centsPerHour: 4000, since: "2026-12-01" }] });
+  const d = data([t1, planned]);
+  const now = at(9, 12, 30);
+
+  it("não entra na soma, no tempo contado nem nas fontes ativas do widget", () => {
+    const snap = computeSnapshot(d, now, "dia", "USD", null);
+    expect(snap.totalCents).toBe(8750);
+    expect(snap.minutes).toBe(210);
+    expect(snap.activeJobs.map((x) => x.name)).toEqual(["Trabalho 1"]);
+    expect(computeInsights(d, now).map((i) => i.job.name)).toEqual(["Trabalho 1"]);
+    expect(unconfirmedCurrentMonth(d, now).map((x) => x.name)).toEqual(["Trabalho 1"]);
+  });
+
+  it("ao ligar, passa a somar como qualquer outra fonte", () => {
+    const on = data([t1, { ...planned, active: true }]);
+    expect(computeSnapshot(on, now, "dia", "USD", null).totalCents).toBe(8750 + 3.5 * 4000);
+  });
+
+  it("o cálculo do dia continua disponível para planejar (projeção)", () => {
+    expect(monthProjection(planned, now, indexData(d)).cents).toBe(23 * 8 * 4000);
+  });
+
+  it("não gera aviso de sobreposição", () => {
+    const candidate = { id: null, schedule: weekdays(MON_FRI, [9, 18]), startDate: "2026-12-01", endDate: null };
+    expect(findOverlaps(candidate, [planned]).map((o) => o.jobName)).toEqual([]);
+    expect(findOverlaps(candidate, [t1]).map((o) => o.jobName)).toEqual(["Trabalho 1"]);
+  });
+});
+
 describe("calendário de dias úteis", () => {
   it("mês não confirmado usa os dias da semana do horário", () => {
     const j = job({ schedule: weekdays([1, 3, 5], [9, 18]) }); // seg, qua, sex
@@ -342,6 +375,28 @@ describe("conversão USD↔BRL", () => {
     const snap = computeSnapshot(data([usd, brl]), at(9, 12, 30), "dia", "BRL", null);
     expect(snap.totalCents).toBe(5000 * 3.5);
     expect(snap.missingRate).toBe(true);
+  });
+
+  it("a linha de total da tabela soma as fontes na moeda de exibição", () => {
+    const usd = job();
+    const brl = job({ currency: "BRL", rates: [{ centsPerHour: 5000, since: "2026-12-01" }] });
+    const insights = computeInsights(data([usd, brl]), at(9, 12, 30));
+    const [a, b] = insights;
+    const t = sumInsights(insights, "BRL", 5.4);
+    expect(t.centsPerMinute).toBeCloseTo(a.centsPerMinute * 5.4 + b.centsPerMinute, 6);
+    expect(t.dayCents).toBeCloseTo(a.dayCents * 5.4 + b.dayCents, 6);
+    expect(t.accumulatedCents).toBeCloseTo(a.accumulated.cents * 5.4 + b.accumulated.cents, 6);
+    expect(t.projectionCents).toBeCloseTo(a.projection.cents * 5.4 + b.projection.cents, 6);
+    expect(t.missingRate).toBe(false);
+  });
+
+  it("sem cotação, o total deixa de fora a fonte em outra moeda", () => {
+    const usd = job();
+    const brl = job({ currency: "BRL", rates: [{ centsPerHour: 5000, since: "2026-12-01" }] });
+    const insights = computeInsights(data([usd, brl]), at(9, 12, 30));
+    const t = sumInsights(insights, "BRL", null);
+    expect(t.dayCents).toBeCloseTo(insights[1].dayCents, 6);
+    expect(t.missingRate).toBe(true);
   });
 });
 

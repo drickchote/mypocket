@@ -11,7 +11,12 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { computeSnapshot, unconfirmedCurrentMonth, type WidgetStatus } from "@/core/snapshot";
+import {
+  computeSnapshot,
+  countsInTotal,
+  unconfirmedCurrentMonth,
+  type WidgetStatus,
+} from "@/core/snapshot";
 import type { Period } from "@/core/types";
 import { frequencyMs, saveSettings } from "@/db/settings";
 import { useAppData } from "@/hooks/useAppData";
@@ -80,6 +85,7 @@ export default function WidgetWindow() {
   const status = STATUS[snap.status];
   const unconfirmed = unconfirmedCurrentMonth(state.data, now).length > 0;
   const hasJobs = state.data.jobs.some((j) => !j.archivedAt);
+  const hasCounted = state.data.jobs.some(countsInTotal);
 
   return (
     <div className="h-screen w-screen p-1.5">
@@ -158,6 +164,8 @@ export default function WidgetWindow() {
           <p className="truncate">
             {!hasJobs ? (
               "Clique para cadastrar uma fonte de receita"
+            ) : !hasCounted ? (
+              "Nenhuma fonte marcada para o total"
             ) : snap.activeJobs.length ? (
               <>
                 <span className="text-foreground">{snap.activeJobs.map((j) => j.name).join(", ")}</span>

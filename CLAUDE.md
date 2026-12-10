@@ -11,6 +11,7 @@ A especificação é `docs/plano.md`; decisões tomadas fora dela ficam em `DECI
 - `npm run lint` — ESLint
 - `npm run tauri dev` — app em desenvolvimento
 - `npm run tauri build` — gera `.deb` e AppImage em `src-tauri/target/release/bundle/`
+- `npm run install:app` — verifica, gera o `.deb`, fecha o app, instala com sudo e reabre (`-- --fast` pula as verificações)
 - Rust: `cargo test --manifest-path src-tauri/Cargo.toml`
 
 ## Arquitetura

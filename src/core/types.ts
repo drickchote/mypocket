@@ -37,6 +37,8 @@ export interface Job {
   /** Teto diário em minutos. */
   maxMinutesPerDay: number;
   archivedAt: string | null;
+  /** Counted in the widget and summary totals. Off = planned-only source. */
+  active: boolean;
   rates: RateEntry[];
   schedule: ScheduleInterval[];
 }
