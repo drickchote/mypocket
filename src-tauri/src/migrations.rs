@@ -93,5 +93,14 @@ INSERT INTO settings (id) VALUES (1);
             sql: "ALTER TABLE job ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1;",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 3,
+            description: "interface language",
+            // NULL = follow the system language. Existing installs (with sources) keep Portuguese,
+            // the only language before this version; new installs start following the system.
+            sql: "ALTER TABLE settings ADD COLUMN idioma TEXT;
+UPDATE settings SET idioma = 'pt-BR' WHERE EXISTS (SELECT 1 FROM job);",
+            kind: MigrationKind::Up,
+        },
     ]
 }

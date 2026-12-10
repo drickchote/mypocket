@@ -17,22 +17,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { formatClock, isValidDateKey, monthOf, parseClock, toDateKey, toMonthKey } from "@/core/time";
 import type { Adjustment, AdjustmentKind, CoreData, Job } from "@/core/types";
 import { deleteAdjustment, saveAdjustment } from "@/db/repo";
+import { messages } from "@/i18n/language";
+import { useI18n } from "@/i18n/useI18n";
 import { formatDate, formatDuration } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const KIND_LABEL: Record<AdjustmentKind, string> = {
-  extra: "Horas extras",
-  fill_day: "Preencher dia",
-  remove: "Remover horas",
-};
-
 function detail(a: Adjustment): string {
-  if (a.kind === "fill_day") return "conta como dia cheio";
+  if (a.kind === "fill_day") return messages().adjustments.countsAsFullDay;
   if (a.start !== null && a.end !== null) return `${formatClock(a.start)}–${formatClock(a.end)}`;
   return formatDuration(a.minutes ?? 0);
 }
 
 export function AdjustmentsTab({ data, now }: { data: CoreData; now: Date }) {
+  const { t } = useI18n();
   const [month, setMonth] = useState(() => toMonthKey(now));
   const [editing, setEditing] = useState<Adjustment | "new" | null>(null);
   const jobs = data.jobs.filter((j) => !j.archivedAt);
@@ -43,13 +40,10 @@ export function AdjustmentsTab({ data, now }: { data: CoreData; now: Date }) {
 
   return (
     <div className="flex flex-col gap-3 pb-4">
-      <p className="text-xs text-muted-foreground">
-        Exceções ao horário: horas extras, dias trabalhados fora do calendário ou dias pela metade. O máximo de
-        horas por dia continua valendo.
-      </p>
+      <p className="text-xs text-muted-foreground">{t.adjustments.intro}</p>
       <MonthNav month={month} onChange={setMonth} />
       {items.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">Nenhum ajuste neste mês.</p>
+        <p className="py-6 text-center text-sm text-muted-foreground">{t.adjustments.none}</p>
       ) : (
         <ul className="flex flex-col divide-y rounded-xl border bg-card">
           {items.map((a) => {
@@ -59,22 +53,22 @@ export function AdjustmentsTab({ data, now }: { data: CoreData; now: Date }) {
                 <span className="size-2 shrink-0 rounded-full" style={{ background: job.color }} />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm">
-                    <span className="font-medium">{formatDate(a.date, "EEE, dd/MM")}</span> ·{" "}
+                    <span className="font-medium">{formatDate(a.date, "weekdayDayMonth")}</span> ·{" "}
                     <span className={cn(a.kind === "remove" ? "text-destructive" : "text-primary")}>
-                      {KIND_LABEL[a.kind]}
+                      {t.adjustments.kinds[a.kind]}
                     </span>
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
                     {job.name} · {detail(a)}
                   </p>
                 </div>
-                <Button variant="ghost" size="icon-sm" aria-label="Editar ajuste" onClick={() => setEditing(a)}>
+                <Button variant="ghost" size="icon-sm" aria-label={t.adjustments.editAria} onClick={() => setEditing(a)}>
                   <Pencil />
                 </Button>
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Excluir ajuste"
+                  aria-label={t.adjustments.deleteAria}
                   onClick={() => void deleteAdjustment(a.id)}
                 >
                   <Trash2 />
@@ -85,10 +79,10 @@ export function AdjustmentsTab({ data, now }: { data: CoreData; now: Date }) {
         </ul>
       )}
       <Button variant="outline" disabled={jobs.length === 0} onClick={() => setEditing("new")}>
-        <Plus /> Novo ajuste
+        <Plus /> {t.adjustments.new}
       </Button>
       {jobs.length === 0 && (
-        <p className="text-center text-xs text-muted-foreground">Cadastre uma fonte de receita primeiro.</p>
+        <p className="text-center text-xs text-muted-foreground">{t.adjustments.needSource}</p>
       )}
 
       {editing !== null && (
@@ -117,6 +111,7 @@ function AdjustmentDialog({
   defaultDate: string;
   onClose: () => void;
 }) {
+  const { t } = useI18n();
   const a = adjustment;
   const [jobId, setJobId] = useState(String(a?.jobId ?? jobs[0]?.id ?? ""));
   const [kind, setKind] = useState<AdjustmentKind>(a?.kind ?? "extra");
@@ -128,7 +123,7 @@ function AdjustmentDialog({
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    if (!isValidDateKey(date)) return setError("Data inválida.");
+    if (!isValidDateKey(date)) return setError(t.common.invalidDate);
     let s: number | null = null;
     let e: number | null = null;
     let minutes: number | null = null;
@@ -136,10 +131,10 @@ function AdjustmentDialog({
       if (mode === "range") {
         s = parseClock(start);
         e = parseClock(end);
-        if (s === null || e === null || e <= s) return setError("O início precisa ser antes do fim (no mesmo dia).");
+        if (s === null || e === null || e <= s) return setError(t.adjustments.startBeforeEnd);
       } else {
         minutes = parseClock(duration);
-        if (!minutes) return setError("Informe a duração em horas e minutos (ex.: 01:30).");
+        if (!minutes) return setError(t.adjustments.durationRequired);
       }
     }
     try {
@@ -154,12 +149,12 @@ function AdjustmentDialog({
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>{a ? "Editar ajuste" : "Novo ajuste"}</DialogTitle>
-          <DialogDescription>O máximo de horas por dia continua valendo.</DialogDescription>
+          <DialogTitle>{a ? t.adjustments.editTitle : t.adjustments.new}</DialogTitle>
+          <DialogDescription>{t.adjustments.maxStillApplies}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Fonte">
+            <Field label={t.common.source}>
               <Select value={jobId} onValueChange={setJobId}>
                 <SelectTrigger className="w-full">
                   <SelectValue />
@@ -173,19 +168,19 @@ function AdjustmentDialog({
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Data" htmlFor="adj-date">
+            <Field label={t.adjustments.date} htmlFor="adj-date">
               <DateInput id="adj-date" value={date} onChange={setDate} />
             </Field>
           </div>
-          <Field label="Tipo">
+          <Field label={t.adjustments.kind}>
             <Select value={kind} onValueChange={(v) => setKind(v as AdjustmentKind)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="extra">Horas extras</SelectItem>
-                <SelectItem value="fill_day">Preencher dia (conta como dia cheio)</SelectItem>
-                <SelectItem value="remove">Remover horas</SelectItem>
+                <SelectItem value="extra">{t.adjustments.kinds.extra}</SelectItem>
+                <SelectItem value="fill_day">{t.adjustments.fillDayOption}</SelectItem>
+                <SelectItem value="remove">{t.adjustments.kinds.remove}</SelectItem>
               </SelectContent>
             </Select>
           </Field>
@@ -202,21 +197,21 @@ function AdjustmentDialog({
                       mode === m ? "bg-background text-foreground" : "text-muted-foreground",
                     )}
                   >
-                    {m === "range" ? "Início e fim" : "Duração"}
+                    {m === "range" ? t.adjustments.range : t.adjustments.duration}
                   </button>
                 ))}
               </div>
               {mode === "range" ? (
                 <div className="grid grid-cols-2 gap-3">
-                  <Field label="Início" htmlFor="adj-start">
+                  <Field label={t.jobForm.start} htmlFor="adj-start">
                     <TimeInput id="adj-start" value={start} onChange={setStart} />
                   </Field>
-                  <Field label="Fim" htmlFor="adj-end">
+                  <Field label={t.jobForm.end} htmlFor="adj-end">
                     <TimeInput id="adj-end" value={end} onChange={setEnd} />
                   </Field>
                 </div>
               ) : (
-                <Field label="Duração (h:mm)" htmlFor="adj-dur">
+                <Field label={t.adjustments.durationLabel} htmlFor="adj-dur">
                   <TimeInput id="adj-dur" value={duration} onChange={setDuration} placeholder="01:30" />
                 </Field>
               )}
@@ -226,9 +221,9 @@ function AdjustmentDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            Cancelar
+            {t.common.cancel}
           </Button>
-          <Button onClick={() => void save()}>Salvar</Button>
+          <Button onClick={() => void save()}>{t.common.save}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -23,7 +23,9 @@ The specification is `docs/plan.md`; decisions made outside it go in `DECISIONS.
 - `src/db/` — SQLite access via `@tauri-apps/plugin-sql`; converts rows into core types.
   The schema keeps Portuguese names and stored values; `src/db` maps them to the English code
   (`fromDb` and the `*_DB` maps). Migrations live in Rust (`src-tauri/src/migrations.rs`).
-- `src/lib/` — formatting (pt-BR), clock, UI utilities.
+- `src/lib/` — formatting (follows the current language), clock, UI utilities.
+- `src/i18n/` — UI text (`pt-BR.ts` is the source of truth, `en.ts` is typed against it), language
+  detection, `I18nProvider` and `useI18n`.
 - `src/components/ui/` — shadcn/ui components (Tailwind v4).
 - `src/windows/` — the two windows: `main` (settings window) and `widget`.
 - `src-tauri/` — tray, autostart, window-state, exchange rate (Rust command `fetch_usd_brl`).
@@ -31,7 +33,8 @@ The specification is `docs/plan.md`; decisions made outside it go in `DECISIONS.
 ## Rules
 
 - Code, comments and documents in English.
-- UI in Brazilian Portuguese. Use "fonte de receita" (not "trabalho") in the UI.
+- The UI is translated (pt-BR and English): never hardcode UI text; add it to both `src/i18n/pt-BR.ts`
+  and `src/i18n/en.ts`. Say "fonte de receita" / "income source" (not "trabalho" / "job") in the UI.
 - Never use the webview's `fetch` for the internet: the exchange rate comes from the Rust command.
 - Every data change emits the `data-changed` event to sync the windows.
 - New calculation rules go in `src/core` with a test.

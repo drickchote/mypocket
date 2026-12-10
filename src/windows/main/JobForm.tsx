@@ -20,14 +20,17 @@ import { findOverlaps, type Overlap } from "@/core/overlap";
 import { formatClock, isValidDateKey, parseClock, toDateKey } from "@/core/time";
 import type { CoreData, Currency, Job, PayCycle, ScheduleInterval } from "@/core/types";
 import { deleteRate, saveJob, type JobInput } from "@/db/repo";
+import { messages } from "@/i18n/language";
+import { useI18n } from "@/i18n/useI18n";
 import {
   centsToInput,
+  decimalSeparator,
   formatDate,
   formatMoney,
   overlapMessage,
   parseMoneyInput,
   WEEK_ORDER,
-  WEEKDAY_SHORT,
+  weekdayNames,
 } from "@/lib/format";
 import { JOB_COLORS } from "@/lib/jobText";
 import { cn } from "@/lib/utils";
@@ -78,7 +81,7 @@ function initialState(job: Job | null, today: string, usedColors: string[]): For
     endDate: job.endDate ?? "",
     payCycle: job.payCycle,
     payDay: String(job.payDay),
-    maxHours: String(job.maxMinutesPerDay / 60).replace(".", ","),
+    maxHours: String(job.maxMinutesPerDay / 60).replace(".", decimalSeparator()),
     weekdays,
     intervals: ranges.length
       ? ranges.map((r) => ({ start: formatClock(r.start), end: formatClock(r.end) }))
@@ -87,28 +90,29 @@ function initialState(job: Job | null, today: string, usedColors: string[]): For
 }
 
 function validate(s: FormState): { errors: Errors; input?: Omit<JobInput, "id" | "rate"> & { cents: number } } {
+  const t = messages();
   const errors: Errors = {};
-  if (!s.name.trim()) errors.name = "Informe um nome.";
+  if (!s.name.trim()) errors.name = t.jobForm.nameRequired;
   const cents = parseMoneyInput(s.rate);
-  if (cents === null) errors.rate = "Use um valor como 25,00.";
-  if (!isValidDateKey(s.startDate)) errors.startDate = "Data inválida.";
-  if (s.endDate && !isValidDateKey(s.endDate)) errors.endDate = "Data inválida.";
-  else if (s.endDate && s.endDate < s.startDate) errors.endDate = "O fim deve ser depois do início.";
-  if (!isValidDateKey(s.rateSince)) errors.rateSince = "Data inválida.";
+  if (cents === null) errors.rate = t.jobForm.rateFormat(centsToInput(2500));
+  if (!isValidDateKey(s.startDate)) errors.startDate = t.common.invalidDate;
+  if (s.endDate && !isValidDateKey(s.endDate)) errors.endDate = t.common.invalidDate;
+  else if (s.endDate && s.endDate < s.startDate) errors.endDate = t.jobForm.endBeforeStart;
+  if (!isValidDateKey(s.rateSince)) errors.rateSince = t.common.invalidDate;
   const payDay = Number(s.payDay);
   const maxDay = s.payCycle === "biweekly" ? 15 : 31;
-  if (!Number.isInteger(payDay) || payDay < 1 || payDay > maxDay) errors.payDay = `Entre 1 e ${maxDay}.`;
+  if (!Number.isInteger(payDay) || payDay < 1 || payDay > maxDay) errors.payDay = t.jobForm.between(1, maxDay);
   const maxHours = Number(s.maxHours.replace(",", "."));
-  if (!(maxHours > 0 && maxHours <= 24)) errors.maxHours = "Entre 0 e 24 horas.";
+  if (!(maxHours > 0 && maxHours <= 24)) errors.maxHours = t.jobForm.maxHoursRange;
 
   const schedule: ScheduleInterval[] = [];
-  if (!s.weekdays.length) errors.schedule = "Escolha pelo menos um dia da semana.";
-  else if (!s.intervals.length) errors.schedule = "Adicione pelo menos um intervalo.";
+  if (!s.weekdays.length) errors.schedule = t.jobForm.pickWeekday;
+  else if (!s.intervals.length) errors.schedule = t.jobForm.addInterval;
   for (const iv of s.intervals) {
     const start = parseClock(iv.start);
     const end = parseClock(iv.end);
     if (start === null || end === null || end <= start) {
-      errors.schedule = "Cada intervalo precisa de início antes do fim (no mesmo dia).";
+      errors.schedule = t.jobForm.intervalOrder;
       break;
     }
     for (const weekday of s.weekdays) schedule.push({ weekday, start, end });
@@ -142,6 +146,7 @@ export function JobForm({
   now: Date;
   onDone: () => void;
 }) {
+  const { t } = useI18n();
   const today = toDateKey(now);
   const [s, setS] = useState<FormState>(() =>
     initialState(job, today, data.jobs.map((j) => j.color)),
@@ -177,10 +182,10 @@ export function JobForm({
         rate: { centsPerHour: cents, since },
         replaceLaterRates: rateChanged,
       });
-      toast.success(job ? "Fonte atualizada." : "Fonte de receita criada.");
+      toast.success(job ? t.jobForm.updated : t.jobForm.created);
       onDone();
     } catch (err) {
-      toast.error(`Não foi possível salvar: ${String(err)}`);
+      toast.error(t.jobForm.saveError(String(err)));
     } finally {
       setSaving(false);
     }
@@ -213,29 +218,29 @@ export function JobForm({
   return (
     <div className="flex flex-col gap-4 pb-4">
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon-sm" onClick={onDone} aria-label="Voltar">
+        <Button variant="ghost" size="icon-sm" onClick={onDone} aria-label={t.common.back}>
           <ArrowLeft />
         </Button>
-        <h2 className="text-sm font-semibold">{job ? "Editar fonte de receita" : "Nova fonte de receita"}</h2>
+        <h2 className="text-sm font-semibold">{job ? t.jobForm.editTitle : t.jobForm.newTitle}</h2>
       </div>
 
-      <Field label="Nome" htmlFor="job-name" error={errors.name}>
+      <Field label={t.jobForm.name} htmlFor="job-name" error={errors.name}>
         <Input
           id="job-name"
           autoFocus
           value={s.name}
-          placeholder="Ex.: Trabalho 1, Freela, Aulas"
+          placeholder={t.jobForm.namePlaceholder}
           onChange={(e) => set("name", e.target.value)}
         />
       </Field>
 
-      <Field label="Cor">
+      <Field label={t.jobForm.color}>
         <div className="flex gap-2">
           {JOB_COLORS.map((c) => (
             <button
               key={c}
               type="button"
-              aria-label={`Cor ${c}`}
+              aria-label={t.jobForm.colorAria(c)}
               onClick={() => set("color", c)}
               className={cn(
                 "size-6 rounded-full ring-offset-2 ring-offset-background transition",
@@ -248,23 +253,23 @@ export function JobForm({
       </Field>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Moeda da receita">
+        <Field label={t.jobForm.currency}>
           <Select value={s.currency} onValueChange={(v) => set("currency", v as Currency)}>
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="USD">USD (dólar)</SelectItem>
-              <SelectItem value="BRL">BRL (real)</SelectItem>
+              <SelectItem value="USD">{t.jobForm.usd}</SelectItem>
+              <SelectItem value="BRL">{t.jobForm.brl}</SelectItem>
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Taxa por hora" htmlFor="job-rate" error={errors.rate}>
+        <Field label={t.jobForm.rate} htmlFor="job-rate" error={errors.rate}>
           <Input
             id="job-rate"
             inputMode="decimal"
             value={s.rate}
-            placeholder="25,00"
+            placeholder={centsToInput(2500)}
             onChange={(e) => set("rate", e.target.value)}
           />
         </Field>
@@ -272,10 +277,10 @@ export function JobForm({
 
       {rateChanged && (
         <Field
-          label="Nova taxa vigente desde"
+          label={t.jobForm.rateSince}
           htmlFor="job-rate-since"
           error={errors.rateSince}
-          hint="Dias anteriores continuam com a taxa antiga; taxas registradas depois desta data são substituídas."
+          hint={t.jobForm.rateSinceHint}
         >
           <DateInput
             id="job-rate-since"
@@ -286,14 +291,14 @@ export function JobForm({
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Data de início" htmlFor="job-start" error={errors.startDate} hint="Pode ser no passado.">
+        <Field label={t.jobForm.startDate} htmlFor="job-start" error={errors.startDate} hint={t.jobForm.startHint}>
           <DateInput id="job-start" value={s.startDate} onChange={(v) => set("startDate", v)} />
         </Field>
-        <Field label="Data de fim (opcional)" htmlFor="job-end" error={errors.endDate}>
+        <Field label={t.jobForm.endDate} htmlFor="job-end" error={errors.endDate}>
           <div className="flex gap-1">
-            <DateInput id="job-end" value={s.endDate} onChange={(v) => set("endDate", v)} placeholder="sem data de fim" />
+            <DateInput id="job-end" value={s.endDate} onChange={(v) => set("endDate", v)} placeholder={t.jobForm.noEndDate} />
             {s.endDate && (
-              <Button variant="ghost" size="icon" onClick={() => set("endDate", "")} aria-label="Limpar data de fim">
+              <Button variant="ghost" size="icon" onClick={() => set("endDate", "")} aria-label={t.jobForm.clearEndDate}>
                 <X />
               </Button>
             )}
@@ -302,7 +307,7 @@ export function JobForm({
       </div>
 
       <div className="grid grid-cols-3 gap-3">
-        <Field label="Ciclo de pagamento">
+        <Field label={t.jobForm.payCycle}>
           <Select
             value={s.payCycle}
             onValueChange={(v) => {
@@ -318,16 +323,16 @@ export function JobForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="monthly">Mensal</SelectItem>
-              <SelectItem value="biweekly">Quinzenal</SelectItem>
+              <SelectItem value="monthly">{t.jobForm.monthly}</SelectItem>
+              <SelectItem value="biweekly">{t.jobForm.biweekly}</SelectItem>
             </SelectContent>
           </Select>
         </Field>
         <Field
-          label="Dia do pagamento"
+          label={t.jobForm.payDay}
           htmlFor="job-payday"
           error={errors.payDay}
-          hint={s.payCycle === "biweekly" ? "E 15 dias depois." : undefined}
+          hint={s.payCycle === "biweekly" ? t.jobForm.payDayHint : undefined}
         >
           <Input
             id="job-payday"
@@ -338,7 +343,7 @@ export function JobForm({
             onChange={(e) => set("payDay", e.target.value)}
           />
         </Field>
-        <Field label="Máx. horas/dia" htmlFor="job-max" error={errors.maxHours}>
+        <Field label={t.jobForm.maxHours} htmlFor="job-max" error={errors.maxHours}>
           <Input
             id="job-max"
             inputMode="decimal"
@@ -348,7 +353,7 @@ export function JobForm({
         </Field>
       </div>
 
-      <Field label="Horário de trabalho" error={errors.schedule}>
+      <Field label={t.jobForm.schedule} error={errors.schedule}>
         <div className="flex gap-1">
           {WEEK_ORDER.map((wd) => (
             <button
@@ -362,7 +367,7 @@ export function JobForm({
                   : "border-border text-muted-foreground hover:bg-muted",
               )}
             >
-              {WEEKDAY_SHORT[wd]}
+              {weekdayNames()[wd]}
             </button>
           ))}
         </div>
@@ -370,20 +375,20 @@ export function JobForm({
           {s.intervals.map((iv, i) => (
             <div key={i} className="flex items-center gap-2">
               <TimeInput
-                aria-label="Início"
+                aria-label={t.jobForm.start}
                 value={iv.start}
                 onChange={(v) => updateInterval(i, "start", v)}
               />
               <span className="text-muted-foreground">–</span>
               <TimeInput
-                aria-label="Fim"
+                aria-label={t.jobForm.end}
                 value={iv.end}
                 onChange={(v) => updateInterval(i, "end", v)}
               />
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Remover intervalo"
+                aria-label={t.jobForm.removeInterval}
                 disabled={s.intervals.length === 1}
                 onClick={() => set("intervals", s.intervals.filter((_, idx) => idx !== i))}
               >
@@ -397,23 +402,23 @@ export function JobForm({
             className="self-start"
             onClick={() => set("intervals", [...s.intervals, { start: "13:00", end: "18:00" }])}
           >
-            <Plus /> Intervalo
+            <Plus /> {t.jobForm.interval}
           </Button>
         </div>
       </Field>
 
       {job && sortedRates.length > 0 && (
-        <Field label="Histórico de taxas">
+        <Field label={t.jobForm.rateHistory}>
           <ul className="flex flex-col divide-y divide-border rounded-lg border">
             {sortedRates.map((r) => (
               <li key={r.since} className="flex items-center justify-between px-3 py-1.5 text-sm">
                 <span className="tabular">{formatMoney(r.centsPerHour, job.currency)}/h</span>
-                <span className="text-xs text-muted-foreground">desde {formatDate(r.since)}</span>
+                <span className="text-xs text-muted-foreground">{t.common.since(formatDate(r.since))}</span>
                 <Button
                   variant="ghost"
                   size="icon-xs"
                   disabled={sortedRates.length === 1}
-                  aria-label="Excluir taxa"
+                  aria-label={t.jobForm.deleteRate}
                   onClick={async () => {
                     await deleteRate(job.id, r.since);
                   }}
@@ -428,28 +433,28 @@ export function JobForm({
 
       <div className="flex justify-end gap-2">
         <Button variant="ghost" onClick={onDone}>
-          Cancelar
+          {t.common.cancel}
         </Button>
         <Button onClick={submit} disabled={saving}>
-          Salvar
+          {t.common.save}
         </Button>
       </div>
 
       <AlertDialog open={overlaps !== null} onOpenChange={(open) => !open && setOverlaps(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Horário sobreposto</AlertDialogTitle>
+            <AlertDialogTitle>{t.jobForm.overlapTitle}</AlertDialogTitle>
             <AlertDialogDescription>{overlaps ? overlapMessage(overlaps) : ""}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogCancel>{t.common.back}</AlertDialogCancel>
             <Button
               onClick={() => {
                 setOverlaps(null);
                 void persist();
               }}
             >
-              Salvar assim mesmo
+              {t.jobForm.saveAnyway}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -51,8 +51,8 @@ Decisions made where `docs/plan.md` was not explicit. Each one with its reason.
     (the database accepts different schedules per day, but the form does not expose that).
 16. **Seed**: not automatic; the empty state offers "Create examples" (the plan's Job 1 and 2,
     start = today).
-17. **Currency** formatted with the pt-BR symbol (US$ 25,00 / R$ 25,00).
-18. **Dates and times**: text fields with a `dd/mm/yyyy` and `HH:MM` (24 h) mask. WebKitGTK's native
+17. **Currency** formatted for the interface language: pt-BR `US$ 25,00 / R$ 25,00`, English `$25.00 / R$25.00`.
+18. **Dates and times**: text fields with a `dd/mm/yyyy` (pt-BR) or `mm/dd/yyyy` (English) and `HH:MM` (24 h) mask. WebKitGTK's native
     inputs follow the system locale (on an English Ubuntu they show mm/dd and AM/PM) and show a
     date even when empty.
 19. **Update frequency** only applies to the widget; the main window updates every second.
@@ -102,3 +102,14 @@ Decisions made where `docs/plan.md` was not explicit. Each one with its reason.
     user's data and rebuilding tables with `CHECK` constraints. `src/db` maps the values between the
     two (`fromDb` and the `*_DB` maps). The SQL of an applied migration is never edited (sqlx checks
     its checksum); only the descriptions were translated.
+32. **Interface language** (`settings.idioma`, migration 3): Portuguese (Brazil) or English, chosen in
+    Preferences. NULL = follow the system language (`navigator.language`: `pt*` → Portuguese,
+    anything else → English). The migration sets `pt-BR` on databases that already have sources, so
+    current users see no change. The text lives in `src/i18n` as typed dictionaries (no library):
+    `en.ts` is typed against `pt-BR.ts`, so a missing key fails the typecheck, and a test checks
+    that both have the same keys. Formatting helpers (`src/lib/format.ts`) read the window's
+    language, set by `I18nProvider`; English formats money as `$1,234.56`, dates as `MM/dd/yyyy`
+    and hours as `9am–6pm`. Money input accepts both `25,50` and `25.50` in either language. The
+    tray menu is Rust's: the main window sends the translated labels with the `set_tray_labels`
+    command (it starts in Portuguese until the main window loads). Example sources are created with
+    names in the current language. User data (source names) is never translated.

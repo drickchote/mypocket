@@ -231,8 +231,8 @@ export async function deleteJob(id: number): Promise<void> {
   await notifyChanged();
 }
 
-/** The plan's two example sources (start = today). */
-export async function createExampleJobs(now: Date): Promise<void> {
+/** The plan's two example sources (start = today), with names in the interface language. */
+export async function createExampleJobs(now: Date, names: [string, string]): Promise<void> {
   const today = toDateKey(now);
   const schedule: ScheduleInterval[] = [1, 2, 3, 4, 5].map((weekday) => ({
     weekday,
@@ -248,11 +248,11 @@ export async function createExampleJobs(now: Date): Promise<void> {
     schedule,
   };
   await saveJob(
-    { ...base, name: "Trabalho 1", color: "#22c55e", payCycle: "monthly", payDay: 31, rate: { centsPerHour: 2500, since: today } },
+    { ...base, name: names[0], color: "#22c55e", payCycle: "monthly", payDay: 31, rate: { centsPerHour: 2500, since: today } },
     false,
   );
   await saveJob(
-    { ...base, name: "Trabalho 2", color: "#38bdf8", payCycle: "biweekly", payDay: 15, rate: { centsPerHour: 1750, since: today } },
+    { ...base, name: names[1], color: "#38bdf8", payCycle: "biweekly", payDay: 15, rate: { centsPerHour: 1750, since: today } },
     false,
   );
   await notifyChanged();

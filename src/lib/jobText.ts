@@ -1,5 +1,6 @@
 import { rateFor, scheduleRangesFor, scheduleWeekdays } from "@/core/day";
 import type { DateKey, Job } from "@/core/types";
+import { messages } from "@/i18n/language";
 import { formatDuration, formatMoney, formatRanges, formatWeekdays } from "./format";
 
 /** "seg–sex, 9h–18h" (groups days with the same intervals). */
@@ -12,7 +13,7 @@ export function scheduleSummary(job: Pick<Job, "schedule">): string {
     if (g) g.days.push(wd);
     else groups.push({ days: [wd], text });
   }
-  if (!groups.length) return "sem horário";
+  if (!groups.length) return messages().jobs.noSchedule;
   return groups.map((g) => `${formatWeekdays(g.days)}, ${g.text}`).join(" · ");
 }
 
@@ -21,13 +22,14 @@ export function rateText(job: Job, today: DateKey): string {
 }
 
 export function maxHoursText(job: Job): string {
-  return `máx. ${formatDuration(job.maxMinutesPerDay)}`;
+  return messages().jobs.maxHours(formatDuration(job.maxMinutesPerDay));
 }
 
 export function payText(job: Job): string {
-  if (job.payCycle === "monthly") return `Mensal, dia ${job.payDay}`;
-  const second = job.payDay >= 15 ? "último dia" : `dia ${job.payDay + 15}`;
-  return `Quinzenal, dia ${Math.min(job.payDay, 15)} e ${second}`;
+  const t = messages().jobs;
+  if (job.payCycle === "monthly") return t.payMonthly(job.payDay);
+  const second = job.payDay >= 15 ? t.lastDay : t.payDayN(job.payDay + 15);
+  return t.payBiweekly(Math.min(job.payDay, 15), second);
 }
 
 export const JOB_COLORS = [

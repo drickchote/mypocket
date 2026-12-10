@@ -10,7 +10,8 @@ import { dayOfMonth, monthDays, toDateKey, toMonthKey, weekdayOf } from "@/core/
 import type { CoreData, Currency } from "@/core/types";
 import { nowIso } from "@/db/database";
 import { saveCalendar } from "@/db/repo";
-import { formatDateTime, formatMoney, WEEK_ORDER, WEEKDAY_SHORT } from "@/lib/format";
+import { useI18n } from "@/i18n/useI18n";
+import { formatDateTime, formatMoney, WEEK_ORDER, weekdayNames } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function CalendarTab({
@@ -24,6 +25,7 @@ export function CalendarTab({
   currency: Currency;
   usdBrl: number | null;
 }) {
+  const { t } = useI18n();
   const jobs = data.jobs.filter((j) => !j.archivedAt && scheduleWeekdays(j).length > 0);
   const [jobId, setJobId] = useState<number | null>(jobs[0]?.id ?? null);
   const [month, setMonth] = useState(() => toMonthKey(now));
@@ -31,9 +33,7 @@ export function CalendarTab({
 
   if (!job) {
     return (
-      <p className="py-8 text-center text-sm text-muted-foreground">
-        Cadastre uma fonte de receita com horário para controlar os dias úteis.
-      </p>
+      <p className="py-8 text-center text-sm text-muted-foreground">{t.calendar.needSource}</p>
     );
   }
 
@@ -90,20 +90,20 @@ export function CalendarTab({
 
       {confirmed ? (
         <p className="flex items-center gap-1.5 text-xs text-primary">
-          <CheckCircle2 className="size-3.5" /> Mês confirmado em {formatDateTime(cal!.confirmedAt!)}
+          <CheckCircle2 className="size-3.5" /> {t.calendar.confirmedAt(formatDateTime(cal!.confirmedAt!))}
         </p>
       ) : (
         <p className="flex items-center gap-1.5 text-xs text-warning">
           <AlertTriangle className="size-3.5" />
-          Mês não confirmado: conta pelos dias da semana do horário
-          {isCurrent ? "." : " (pode ser corrigido depois)."}
+          {t.calendar.unconfirmed}
+          {isCurrent ? "." : t.calendar.unconfirmedPast}
         </p>
       )}
 
       <div className="grid grid-cols-7 gap-1 text-center">
         {WEEK_ORDER.map((wd) => (
           <span key={wd} className="text-[11px] text-muted-foreground">
-            {WEEKDAY_SHORT[wd]}
+            {weekdayNames()[wd]}
           </span>
         ))}
         {Array.from({ length: leading }, (_, i) => (
@@ -120,7 +120,7 @@ export function CalendarTab({
               type="button"
               disabled={!selectable}
               onClick={() => void toggle(n)}
-              title={selectable ? (on ? "Dia útil (clique para desmarcar)" : "Folga/feriado (clique para marcar)") : "Sem horário neste dia da semana"}
+              title={selectable ? (on ? t.calendar.workdayTitle : t.calendar.dayOffTitle) : t.calendar.noScheduleTitle}
               className={cn(
                 "relative h-9 rounded-md border text-sm tabular transition",
                 on ? "border-primary/50 bg-primary/15 text-primary" : "border-transparent text-muted-foreground",
@@ -137,7 +137,7 @@ export function CalendarTab({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        {workdayCount} dias úteis · {formatMoney(rateFor(job, days[0]), job.currency)}/h · projeção{" "}
+        {t.calendar.footer(workdayCount, formatMoney(rateFor(job, days[0]), job.currency))}{" "}
         <span className="text-money">
           {projectionDisplay === null ? formatMoney(projection, job.currency) : formatMoney(projectionDisplay, currency)}
         </span>
@@ -150,11 +150,11 @@ export function CalendarTab({
             className="flex-1"
             onClick={() => void saveCalendar(job.id, month, [...marked], null)}
           >
-            Desfazer confirmação
+            {t.calendar.undo}
           </Button>
         ) : (
           <Button className="flex-1" onClick={() => void saveCalendar(job.id, month, [...marked], nowIso())}>
-            Confirmar mês
+            {t.calendar.confirm}
           </Button>
         )}
       </div>

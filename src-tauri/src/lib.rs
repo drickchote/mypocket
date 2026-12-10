@@ -18,6 +18,31 @@ async fn fetch_usd_brl() -> Result<quote::Quote, String> {
     quote::fetch_usd_brl().await
 }
 
+/// Tray menu items, kept so their text can follow the interface language.
+struct TrayMenu {
+    open: MenuItem<tauri::Wry>,
+    toggle: MenuItem<tauri::Wry>,
+    quit: MenuItem<tauri::Wry>,
+}
+
+/// Translated tray menu labels, sent by the main window (the text lives in `src/i18n`).
+#[derive(serde::Deserialize)]
+struct TrayLabels {
+    open: String,
+    toggle: String,
+    quit: String,
+}
+
+/// Updates the tray menu text when the interface language changes.
+#[tauri::command]
+fn set_tray_labels(app: tauri::AppHandle, labels: TrayLabels) -> Result<(), String> {
+    let Some(menu) = app.try_state::<TrayMenu>() else { return Ok(()) };
+    menu.open.set_text(labels.open).map_err(|e| e.to_string())?;
+    menu.toggle.set_text(labels.toggle).map_err(|e| e.to_string())?;
+    menu.quit.set_text(labels.quit).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
 /// Only prints in debug builds (used by the manual UI tests).
 #[tauri::command]
 fn debug_log(_message: String) {
@@ -80,7 +105,7 @@ pub fn run() {
             debug_eval::start(app.handle().clone());
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![open_main, fetch_usd_brl, debug_log])
+        .invoke_handler(tauri::generate_handler![open_main, fetch_usd_brl, set_tray_labels, debug_log])
         .run(tauri::generate_context!())
         .expect("error while starting My Pocket");
 }
@@ -97,12 +122,14 @@ fn toggle_widget(app: &tauri::AppHandle) {
 }
 
 /// Tray icon (AppIndicator on Ubuntu): show/hide the widget, open the main window and quit.
+/// Starts in Portuguese; the main window switches the labels to the chosen language on load.
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Abrir My Pocket", true, None::<&str>)?;
     let toggle = MenuItem::with_id(app, "widget", "Mostrar/ocultar widget", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &toggle, &separator, &quit])?;
+    app.manage(TrayMenu { open, toggle, quit });
 
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("My Pocket")

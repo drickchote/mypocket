@@ -23,12 +23,14 @@ import {
 import { toDateKey } from "@/core/time";
 import type { CoreData, Job } from "@/core/types";
 import { createExampleJobs, deleteJob, setJobActive, setJobArchived } from "@/db/repo";
+import { useI18n } from "@/i18n/useI18n";
 import { formatDate } from "@/lib/format";
 import { maxHoursText, payText, rateText, scheduleSummary } from "@/lib/jobText";
 import { cn } from "@/lib/utils";
 import { JobForm } from "./JobForm";
 
 export function JobsTab({ data, now }: { data: CoreData; now: Date }) {
+  const { t } = useI18n();
   // null = list; "new" = creating; number = editing the source with that id.
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [toDelete, setToDelete] = useState<Job | null>(null);
@@ -48,27 +50,25 @@ export function JobsTab({ data, now }: { data: CoreData; now: Date }) {
           <Wallet className="size-6" />
         </div>
         <div>
-          <p className="font-medium">Nenhuma fonte de receita ainda</p>
-          <p className="text-sm text-muted-foreground">
-            Cadastre um trabalho, freela ou qualquer receita por hora.
-          </p>
+          <p className="font-medium">{t.jobs.emptyTitle}</p>
+          <p className="text-sm text-muted-foreground">{t.jobs.emptyText}</p>
         </div>
         <Button onClick={() => setEditing("new")}>
-          <Plus /> Adicionar fonte de receita
+          <Plus /> {t.jobs.add}
         </Button>
         <Button
           variant="link"
           size="sm"
           onClick={async () => {
             try {
-              await createExampleJobs(now);
-              toast.success("Exemplos criados: Trabalho 1 e Trabalho 2.");
+              await createExampleJobs(now, t.jobs.exampleNames);
+              toast.success(t.jobs.examplesCreated(...t.jobs.exampleNames));
             } catch (err) {
               toast.error(String(err));
             }
           }}
         >
-          Criar exemplos
+          {t.jobs.createExamples}
         </Button>
       </div>
     );
@@ -86,12 +86,12 @@ export function JobsTab({ data, now }: { data: CoreData; now: Date }) {
         />
       ))}
       <Button variant="outline" onClick={() => setEditing("new")}>
-        <Plus /> Adicionar fonte de receita
+        <Plus /> {t.jobs.add}
       </Button>
 
       {archived.length > 0 && (
         <>
-          <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">Arquivadas</p>
+          <p className="mt-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">{t.jobs.archived}</p>
           {archived.map((job) => (
             <JobCard
               key={job.id}
@@ -107,14 +107,11 @@ export function JobsTab({ data, now }: { data: CoreData; now: Date }) {
       <AlertDialog open={toDelete !== null} onOpenChange={(open) => !open && setToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir {toDelete?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              O histórico, as taxas, os ajustes e os calendários desta fonte serão apagados. Para só
-              parar de contar e manter o histórico, use "Arquivar" ou defina uma data de fim.
-            </AlertDialogDescription>
+            <AlertDialogTitle>{t.jobs.deleteTitle(toDelete?.name ?? "")}</AlertDialogTitle>
+            <AlertDialogDescription>{t.jobs.deleteText}</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogCancel>{t.common.back}</AlertDialogCancel>
             <Button
               variant="destructive"
               onClick={async () => {
@@ -122,7 +119,7 @@ export function JobsTab({ data, now }: { data: CoreData; now: Date }) {
                 setToDelete(null);
               }}
             >
-              Excluir
+              {t.common.delete}
             </Button>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -142,6 +139,7 @@ function JobCard({
   onEdit: () => void;
   onDelete: () => void;
 }) {
+  const { t } = useI18n();
   const today = toDateKey(now);
   const ended = job.endDate !== null && job.endDate < today;
   return (
@@ -158,8 +156,8 @@ function JobCard({
           className="mt-1"
           checked={job.active}
           onCheckedChange={(checked) => void setJobActive(job.id, checked === true)}
-          aria-label={`Somar ${job.name} no total`}
-          title={job.active ? "Somando no total (desmarque para só planejar)" : "Fora do total (marque para somar)"}
+          aria-label={t.jobs.countInTotal(job.name)}
+          title={job.active ? t.jobs.countingTitle : t.jobs.notCountingTitle}
         />
       )}
       <div className={cn("min-w-0 flex-1", !job.archivedAt && !job.active && "opacity-60")}>
@@ -169,42 +167,42 @@ function JobCard({
           )}
           <p className="truncate font-medium">{job.name}</p>
           <Badge variant="secondary">{job.currency}</Badge>
-          {ended && <Badge variant="outline">Encerrada</Badge>}
-          {!job.archivedAt && !job.active && <Badge variant="outline">Fora do total</Badge>}
+          {ended && <Badge variant="outline">{t.jobs.ended}</Badge>}
+          {!job.archivedAt && !job.active && <Badge variant="outline">{t.jobs.outOfTotal}</Badge>}
         </div>
         <p className="text-sm text-money tabular">{rateText(job, today)}</p>
         <p className="text-xs text-muted-foreground">
           {scheduleSummary(job)} · {maxHoursText(job)}
         </p>
         <p className="text-xs text-muted-foreground">
-          {payText(job)} · desde {formatDate(job.startDate)}
-          {job.endDate ? ` até ${formatDate(job.endDate)}` : ""}
+          {payText(job)} · {t.common.since(formatDate(job.startDate))}
+          {job.endDate ? t.jobs.until(formatDate(job.endDate)) : ""}
         </p>
       </div>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`Ações de ${job.name}`}>
+          <Button variant="ghost" size="icon-sm" aria-label={t.jobs.actions(job.name)}>
             <MoreHorizontal />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={onEdit}>
-            <Pencil /> Editar
+            <Pencil /> {t.common.edit}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => void setJobArchived(job.id, !job.archivedAt)}>
             {job.archivedAt ? (
               <>
-                <ArchiveRestore /> Desarquivar
+                <ArchiveRestore /> {t.jobs.unarchive}
               </>
             ) : (
               <>
-                <Archive /> Arquivar
+                <Archive /> {t.jobs.archive}
               </>
             )}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" onSelect={onDelete}>
-            <Trash2 /> Excluir
+            <Trash2 /> {t.common.delete}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

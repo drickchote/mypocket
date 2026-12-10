@@ -79,8 +79,8 @@ To uninstall: `sudo apt remove my-pocket`.
 - **Adjustments**: overtime, "Fill day" and removing hours on specific days.
 - **Workdays**: unmark holidays and days off and click **Confirm month**. While the current month is not
   confirmed, the widget shows an amber dot.
-- **Preferences**: display currency, default widget period and frequency, exchange rate, launch at
-  login and widget position.
+- **Preferences**: language (Português or English), display currency, default widget period and frequency,
+  exchange rate, launch at login and widget position.
 - **Widget**: drag to move it (the position is remembered); click to open the main window; "Today ▾" switches the
   period. The tray has **Show/hide widget** and **Quit** (closing the windows only hides them).
 

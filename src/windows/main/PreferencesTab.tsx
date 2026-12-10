@@ -6,7 +6,12 @@ import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import type { Currency, Period } from "@/core/types";
 import { saveSettings, type FrequencyMode, type Settings, type WidgetPosition } from "@/db/settings";
-import { PERIOD_LABEL } from "@/lib/format";
+import { LANGUAGES, type Language } from "@/i18n/language";
+import { useI18n } from "@/i18n/useI18n";
+
+const PERIODS: Period[] = ["day", "week", "month", "year"];
+const FREQUENCIES: FrequencyMode[] = ["realtime", "minutes", "hours", "days"];
+const POSITIONS: WidgetPosition[] = ["remember", "top_right", "top_left", "bottom_right", "bottom_left"];
 
 function Row({ label, hint, children }: { label: string; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -65,11 +70,28 @@ export interface PreferencesExtras {
 }
 
 export function PreferencesTab({ settings, extras }: { settings: Settings; extras?: PreferencesExtras }) {
+  const { lang, t } = useI18n();
+  const p = t.preferences;
   const save = (patch: Partial<Settings>) => void saveSettings(patch);
 
   return (
     <div className="flex flex-col pb-4">
-      <Row label="Moeda de exibição" hint="Valores em outra moeda são convertidos pela cotação.">
+      <Row label={p.language} hint={p.languageHint}>
+        <Select value={lang} onValueChange={(v) => save({ language: v as Language })}>
+          <SelectTrigger className="w-44">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LANGUAGES.map((l) => (
+              <SelectItem key={l.value} value={l.value}>
+                {l.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </Row>
+      <Separator />
+      <Row label={p.displayCurrency} hint={p.displayCurrencyHint}>
         <Select value={settings.displayCurrency} onValueChange={(v) => save({ displayCurrency: v as Currency })}>
           <SelectTrigger className="w-28">
             <SelectValue />
@@ -81,15 +103,15 @@ export function PreferencesTab({ settings, extras }: { settings: Settings; extra
         </Select>
       </Row>
       <Separator />
-      <Row label="Período padrão do widget">
+      <Row label={p.widgetPeriod}>
         <Select value={settings.widgetPeriod} onValueChange={(v) => save({ widgetPeriod: v as Period })}>
           <SelectTrigger className="w-28">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {(Object.keys(PERIOD_LABEL) as Period[]).map((p) => (
-              <SelectItem key={p} value={p}>
-                {PERIOD_LABEL[p]}
+            {PERIODS.map((period) => (
+              <SelectItem key={period} value={period}>
+                {t.periods.label[period]}
               </SelectItem>
             ))}
           </SelectContent>
@@ -97,17 +119,13 @@ export function PreferencesTab({ settings, extras }: { settings: Settings; extra
       </Row>
       <Separator />
       <Row
-        label="Atualização do widget"
-        hint={
-          settings.frequencyMode === "realtime"
-            ? "O valor é redesenhado a cada segundo."
-            : "O valor salta para o exato, com a animação de subida."
-        }
+        label={p.widgetUpdate}
+        hint={settings.frequencyMode === "realtime" ? p.realtimeHint : p.stepHint}
       >
         <div className="flex items-center gap-2">
           {settings.frequencyMode !== "realtime" && (
             <NumberSetting
-              ariaLabel="A cada"
+              ariaLabel={p.every}
               value={settings.frequencyValue}
               min={1}
               onCommit={(n) => save({ frequencyValue: n })}
@@ -121,18 +139,19 @@ export function PreferencesTab({ settings, extras }: { settings: Settings; extra
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="realtime">Tempo real</SelectItem>
-              <SelectItem value="minutes">Minutos</SelectItem>
-              <SelectItem value="hours">Horas</SelectItem>
-              <SelectItem value="days">Dias</SelectItem>
+              {FREQUENCIES.map((f) => (
+                <SelectItem key={f} value={f}>
+                  {p.frequency[f]}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
       </Row>
       <Separator />
-      <Row label="Intervalo da cotação" hint="Em minutos (padrão: 60).">
+      <Row label={p.quoteInterval} hint={p.quoteIntervalHint}>
         <NumberSetting
-          ariaLabel="Intervalo da cotação em minutos"
+          ariaLabel={p.quoteIntervalAria}
           value={settings.quoteIntervalMin}
           min={5}
           onCommit={(n) => save({ quoteIntervalMin: n })}
@@ -140,7 +159,7 @@ export function PreferencesTab({ settings, extras }: { settings: Settings; extra
       </Row>
       {extras?.quoteSection}
       <Separator />
-      <Row label="Iniciar com o sistema">
+      <Row label={p.autostart}>
         <Switch
           checked={settings.autostart}
           onCheckedChange={async (checked) => {
@@ -154,17 +173,17 @@ export function PreferencesTab({ settings, extras }: { settings: Settings; extra
         />
       </Row>
       <Separator />
-      <Row label="Posição do widget" hint="Arraste o widget para movê-lo; a posição é lembrada.">
+      <Row label={p.widgetPosition} hint={p.widgetPositionHint}>
         <Select value={settings.widgetPosition} onValueChange={(v) => save({ widgetPosition: v as WidgetPosition })}>
           <SelectTrigger className="w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="remember">Lembrar a última</SelectItem>
-            <SelectItem value="top_right">Canto superior direito</SelectItem>
-            <SelectItem value="top_left">Canto superior esquerdo</SelectItem>
-            <SelectItem value="bottom_right">Canto inferior direito</SelectItem>
-            <SelectItem value="bottom_left">Canto inferior esquerdo</SelectItem>
+            {POSITIONS.map((pos) => (
+              <SelectItem key={pos} value={pos}>
+                {p.positions[pos]}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </Row>

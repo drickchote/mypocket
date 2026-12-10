@@ -1,4 +1,5 @@
 import type { Currency, Period } from "@/core/types";
+import type { Language } from "@/i18n/language";
 import { fromDb, getDb, notifyChanged, type DbValues } from "./database";
 
 export type FrequencyMode = "realtime" | "minutes" | "hours" | "days";
@@ -27,6 +28,8 @@ export interface Settings {
   quoteIntervalMin: number;
   autostart: boolean;
   widgetPosition: WidgetPosition;
+  /** Interface language; null = follow the system language. */
+  language: Language | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -37,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   quoteIntervalMin: 60,
   autostart: false,
   widgetPosition: "remember",
+  language: null,
 };
 
 interface SettingsRow {
@@ -47,6 +51,7 @@ interface SettingsRow {
   intervalo_cotacao_min: number;
   iniciar_com_sistema: number;
   posicao_widget: string;
+  idioma: string | null;
 }
 
 export async function loadSettings(): Promise<Settings> {
@@ -62,6 +67,7 @@ export async function loadSettings(): Promise<Settings> {
     quoteIntervalMin: Math.max(5, Number(r.intervalo_cotacao_min) || 60),
     autostart: Boolean(r.iniciar_com_sistema),
     widgetPosition: fromDb(POSITION_DB, r.posicao_widget, "remember"),
+    language: r.idioma === "pt-BR" || r.idioma === "en" ? r.idioma : null,
   };
 }
 
@@ -70,7 +76,8 @@ export async function saveSettings(patch: Partial<Settings>): Promise<void> {
   const db = await getDb();
   await db.execute(
     `UPDATE settings SET moeda_exibicao = $1, periodo_widget = $2, frequencia_modo = $3,
-       frequencia_valor = $4, intervalo_cotacao_min = $5, iniciar_com_sistema = $6, posicao_widget = $7
+       frequencia_valor = $4, intervalo_cotacao_min = $5, iniciar_com_sistema = $6, posicao_widget = $7,
+       idioma = $8
      WHERE id = 1`,
     [
       s.displayCurrency,
@@ -80,6 +87,7 @@ export async function saveSettings(patch: Partial<Settings>): Promise<void> {
       Math.max(5, Math.round(s.quoteIntervalMin)),
       s.autostart ? 1 : 0,
       POSITION_DB[s.widgetPosition],
+      s.language,
     ],
   );
   await notifyChanged();

@@ -19,17 +19,22 @@ import {
 } from "@/core/snapshot";
 import type { Period } from "@/core/types";
 import { frequencyMs, saveSettings } from "@/db/settings";
-import { useAppData } from "@/hooks/useAppData";
+import { useAppData, type AppData } from "@/hooks/useAppData";
 import { useClock } from "@/hooks/useClock";
-import { centsToUnits, formatDuration, formatMoney, PERIOD_LABEL, PERIOD_SUFFIX } from "@/lib/format";
+import { I18nProvider } from "@/i18n/I18nProvider";
+import { resolveLanguage } from "@/i18n/language";
+import { useI18n } from "@/i18n/useI18n";
+import { centsToUnits, formatDuration, formatMoney } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { applyWidgetPosition } from "./position";
 
-const STATUS: Record<WidgetStatus, { text: string; className: string }> = {
-  working: { text: "NO HORÁRIO", className: "bg-primary/15 text-primary" },
-  target_reached: { text: "META BATIDA", className: "bg-muted text-muted-foreground" },
-  off_hours: { text: "FORA DO HORÁRIO", className: "bg-muted text-muted-foreground" },
+const STATUS_CLASS: Record<WidgetStatus, string> = {
+  working: "bg-primary/15 text-primary",
+  target_reached: "bg-muted text-muted-foreground",
+  off_hours: "bg-muted text-muted-foreground",
 };
+
+const PERIODS: Period[] = ["day", "week", "month", "year"];
 
 const DRAG_THRESHOLD = 4;
 
@@ -76,13 +81,36 @@ export default function WidgetWindow() {
     down.current = null;
     if (d && !d.dragging) void invoke("open_main");
   };
+  const onMouseLeave = () => {
+    if (down.current && !down.current.dragging) down.current = null;
+  };
 
-  if (!state || !settings) return null;
+  if (!state) return null;
 
+  return (
+    <I18nProvider language={resolveLanguage(state.settings.language)}>
+      <WidgetCard
+        state={state}
+        now={now}
+        handlers={{ onMouseDown, onMouseMove, onMouseUp, onMouseLeave }}
+      />
+    </I18nProvider>
+  );
+}
+
+interface CardHandlers {
+  onMouseDown: (e: React.MouseEvent) => void;
+  onMouseMove: (e: React.MouseEvent) => void;
+  onMouseUp: () => void;
+  onMouseLeave: () => void;
+}
+
+function WidgetCard({ state, now, handlers }: { state: AppData; now: Date; handlers: CardHandlers }) {
+  const { t, locale } = useI18n();
+  const { settings } = state;
   const usdBrl = state.quote?.value ?? null;
   const period = settings.widgetPeriod;
   const snap = computeSnapshot(state.data, now, period, settings.displayCurrency, usdBrl);
-  const status = STATUS[snap.status];
   const unconfirmed = unconfirmedCurrentMonth(state.data, now).length > 0;
   const hasJobs = state.data.jobs.some((j) => !j.archivedAt);
   const hasCounted = state.data.jobs.some(countsInTotal);
@@ -92,19 +120,14 @@ export default function WidgetWindow() {
       <div
         role="button"
         tabIndex={0}
-        title="Abrir o My Pocket"
-        onMouseDown={onMouseDown}
-        onMouseMove={onMouseMove}
-        onMouseUp={onMouseUp}
-        onMouseLeave={() => {
-          if (down.current && !down.current.dragging) down.current = null;
-        }}
+        title={t.widget.open}
+        {...handlers}
         onKeyDown={(e) => e.key === "Enter" && void invoke("open_main")}
         className="relative flex h-full cursor-default flex-col justify-between rounded-2xl border border-white/10 bg-card/95 px-3.5 py-2.5 shadow-lg outline-none"
       >
         {unconfirmed && (
           <span
-            title="Mês atual não confirmado em Dias úteis"
+            title={t.widget.unconfirmed}
             className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-warning ring-2 ring-background"
           />
         )}
@@ -119,7 +142,7 @@ export default function WidgetWindow() {
               onMouseUp={(e) => e.stopPropagation()}
               className="flex items-center gap-0.5 rounded-md px-1 py-0.5 text-xs font-medium text-muted-foreground outline-none hover:bg-muted hover:text-foreground"
             >
-              {PERIOD_LABEL[period]}
+              {t.periods.label[period]}
               <ChevronDown className="size-3" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -130,9 +153,9 @@ export default function WidgetWindow() {
               onMouseUp={(e) => e.stopPropagation()}
             >
               <DropdownMenuRadioGroup value={period} onValueChange={(v) => void saveSettings({ widgetPeriod: v as Period })}>
-                {(Object.keys(PERIOD_LABEL) as Period[]).map((p) => (
+                {PERIODS.map((p) => (
                   <DropdownMenuRadioItem key={p} value={p} className="py-1 text-xs">
-                    {PERIOD_LABEL[p]}
+                    {t.periods.label[p]}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
@@ -140,18 +163,18 @@ export default function WidgetWindow() {
           </DropdownMenu>
           <span
             className={cn(
-              "ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide",
-              status.className,
+              "ml-auto rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
+              STATUS_CLASS[snap.status],
             )}
           >
-            {status.text}
+            {t.status[snap.status]}
           </span>
         </div>
 
         <NumberFlow
           className="text-[34px] leading-none font-semibold text-money tabular"
           value={centsToUnits(snap.totalCents)}
-          locales="pt-BR"
+          locales={locale}
           format={{
             style: "currency",
             currency: settings.displayCurrency,
@@ -163,9 +186,9 @@ export default function WidgetWindow() {
         <div className="flex flex-col gap-0.5 text-[11px] leading-tight text-muted-foreground">
           <p className="truncate">
             {!hasJobs ? (
-              "Clique para cadastrar uma fonte de receita"
+              t.widget.noSources
             ) : !hasCounted ? (
-              "Nenhuma fonte marcada para o total"
+              t.widget.noneCounted
             ) : snap.activeJobs.length ? (
               <>
                 <span className="text-foreground">{snap.activeJobs.map((j) => j.name).join(", ")}</span>
@@ -173,12 +196,12 @@ export default function WidgetWindow() {
                 {formatMoney(snap.activeCentsPerMinute, settings.displayCurrency)}/min
               </>
             ) : (
-              "Nenhuma fonte no horário agora"
+              t.widget.noneWorking
             )}
           </p>
           <p className="truncate">
-            {formatDuration(snap.minutes)} contados {PERIOD_SUFFIX[period]}
-            {snap.missingRate && <span className="text-warning"> · sem cotação</span>}
+            {t.widget.counted(formatDuration(snap.minutes), t.periods.suffix[period])}
+            {snap.missingRate && <span className="text-warning">{t.widget.noRate}</span>}
           </p>
         </div>
       </div>
