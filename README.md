@@ -8,6 +8,20 @@ Earnings are **calculated** from the work schedule of each income source and the
 The specification is in [docs/plan.md](docs/plan.md) and the decisions made outside it in
 [DECISIONS.md](DECISIONS.md).
 
+## Screenshots
+
+The widget, always on top of the other windows:
+
+![The widget showing today's earnings, the source counting now and the time counted today](docs/screenshots/widget.png)
+
+Clicking the widget opens the main window, with the summary and the Sources, Adjustments, Workdays and
+Preferences tabs:
+
+<p>
+  <img src="docs/screenshots/main-window.png" alt="Main window with today's earnings, the per-source table and the Sources tab" width="380">
+  <img src="docs/screenshots/widget-and-main-window.png" alt="The widget above the main window" width="380">
+</p>
+
 ## Prerequisites (Ubuntu)
 
 ```bash
