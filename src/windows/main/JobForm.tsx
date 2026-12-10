@@ -59,7 +59,7 @@ function initialState(job: Job | null, today: string, usedColors: string[]): For
       rateSince: today,
       startDate: today,
       endDate: "",
-      payCycle: "mensal",
+      payCycle: "monthly",
       payDay: "31",
       maxHours: "8",
       weekdays: [1, 2, 3, 4, 5],
@@ -96,7 +96,7 @@ function validate(s: FormState): { errors: Errors; input?: Omit<JobInput, "id" |
   else if (s.endDate && s.endDate < s.startDate) errors.endDate = "O fim deve ser depois do início.";
   if (!isValidDateKey(s.rateSince)) errors.rateSince = "Data inválida.";
   const payDay = Number(s.payDay);
-  const maxDay = s.payCycle === "quinzenal" ? 15 : 31;
+  const maxDay = s.payCycle === "biweekly" ? 15 : 31;
   if (!Number.isInteger(payDay) || payDay < 1 || payDay > maxDay) errors.payDay = `Entre 1 e ${maxDay}.`;
   const maxHours = Number(s.maxHours.replace(",", "."));
   if (!(maxHours > 0 && maxHours <= 24)) errors.maxHours = "Entre 0 e 24 horas.";
@@ -310,7 +310,7 @@ export function JobForm({
               setS((prev) => ({
                 ...prev,
                 payCycle: cycle,
-                payDay: cycle === "quinzenal" && Number(prev.payDay) > 15 ? "15" : prev.payDay,
+                payDay: cycle === "biweekly" && Number(prev.payDay) > 15 ? "15" : prev.payDay,
               }));
             }}
           >
@@ -318,8 +318,8 @@ export function JobForm({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="mensal">Mensal</SelectItem>
-              <SelectItem value="quinzenal">Quinzenal</SelectItem>
+              <SelectItem value="monthly">Mensal</SelectItem>
+              <SelectItem value="biweekly">Quinzenal</SelectItem>
             </SelectContent>
           </Select>
         </Field>
@@ -327,13 +327,13 @@ export function JobForm({
           label="Dia do pagamento"
           htmlFor="job-payday"
           error={errors.payDay}
-          hint={s.payCycle === "quinzenal" ? "E 15 dias depois." : undefined}
+          hint={s.payCycle === "biweekly" ? "E 15 dias depois." : undefined}
         >
           <Input
             id="job-payday"
             type="number"
             min={1}
-            max={s.payCycle === "quinzenal" ? 15 : 31}
+            max={s.payCycle === "biweekly" ? 15 : 31}
             value={s.payDay}
             onChange={(e) => set("payDay", e.target.value)}
           />

@@ -1,17 +1,17 @@
 import { addDays, format, getDaysInMonth, isValid, parse } from "date-fns";
 import type { DateKey, MonthKey } from "./types";
 
-/** Data local → `yyyy-MM-dd`. */
+/** Local date → `yyyy-MM-dd`. */
 export function toDateKey(date: Date): DateKey {
   return format(date, "yyyy-MM-dd");
 }
 
-/** Data local → `yyyy-MM`. */
+/** Local date → `yyyy-MM`. */
 export function toMonthKey(date: Date): MonthKey {
   return format(date, "yyyy-MM");
 }
 
-/** `yyyy-MM-dd` → meia-noite local daquele dia. */
+/** `yyyy-MM-dd` → local midnight of that day. */
 export function parseDateKey(key: DateKey): Date {
   const [y, m, d] = key.split("-").map(Number);
   return new Date(y, m - 1, d);
@@ -21,7 +21,7 @@ export function isValidDateKey(key: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(key) && isValid(parse(key, "yyyy-MM-dd", new Date(2000, 0, 1)));
 }
 
-/** `yyyy-MM` → primeiro dia do mês, meia-noite local. */
+/** `yyyy-MM` → first day of the month, local midnight. */
 export function parseMonthKey(key: MonthKey): Date {
   const [y, m] = key.split("-").map(Number);
   return new Date(y, m - 1, 1);
@@ -47,13 +47,13 @@ export function daysInMonthKey(month: MonthKey): number {
   return getDaysInMonth(parseMonthKey(month));
 }
 
-/** Todas as datas do mês. */
+/** All dates of the month. */
 export function monthDays(month: MonthKey): DateKey[] {
   const n = daysInMonthKey(month);
   return Array.from({ length: n }, (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`);
 }
 
-/** Minutos de relógio local desde a meia-noite, com fração. */
+/** Local clock minutes since midnight, with fraction. */
 export function clockMinutes(date: Date): number {
   return (
     date.getHours() * 60 +
@@ -63,7 +63,7 @@ export function clockMinutes(date: Date): number {
   );
 }
 
-/** "09:30" → 570. Aceita "24:00" → 1440. Devolve null se inválido. */
+/** "09:30" → 570. Accepts "24:00" → 1440. Returns null if invalid. */
 export function parseClock(text: string): number | null {
   const m = /^(\d{1,2}):(\d{2})$/.exec(text.trim());
   if (!m) return null;
@@ -80,7 +80,7 @@ export function formatClock(minutes: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-/** Itera as datas de `from` a `to` (inclusivo). Chaves `yyyy-MM-dd` comparam bem como string. */
+/** Iterates the dates from `from` to `to` (inclusive). `yyyy-MM-dd` keys compare correctly as strings. */
 export function* eachDay(from: DateKey, to: DateKey): Generator<DateKey> {
   let cur = from;
   while (cur <= to) {

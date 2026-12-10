@@ -1,14 +1,14 @@
 # My Pocket
 
-Mostra, em tempo real, quanto você está ganhando enquanto trabalha. O valor sobe segundo a segundo
-num widget pequeno e sempre visível; um clique abre a tela de configuração.
+Shows, in real time, how much you are earning while you work. The value goes up second by second
+in a small, always-visible widget; one click opens the settings window.
 
-O ganho é **calculado** a partir do horário de trabalho de cada fonte de receita e da hora atual
-(nada fica contando em segundo plano): se você ligar o computador às 21h, o dia já aparece completo.
-A especificação está em [docs/plano.md](docs/plano.md) e as decisões tomadas fora dela em
+Earnings are **calculated** from the work schedule of each income source and the current time
+(nothing keeps counting in the background): if you turn the computer on at 9pm, the day already shows complete.
+The specification is in [docs/plan.md](docs/plan.md) and the decisions made outside it in
 [DECISIONS.md](DECISIONS.md).
 
-## Pré-requisitos (Ubuntu)
+## Prerequisites (Ubuntu)
 
 ```bash
 sudo apt update
@@ -19,93 +19,94 @@ sudo apt install -y build-essential curl wget file libssl-dev \
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 source "$HOME/.cargo/env"
 
-# Node.js 20 ou mais novo (ex.: via nvm ou o pacote da distribuição)
+# Node.js 20 or newer (e.g. via nvm or the distribution's package)
 node -v
 ```
 
-Depois, na pasta do projeto:
+Then, in the project folder:
 
 ```bash
 npm install
 ```
 
-## Desenvolvimento
+## Development
 
 ```bash
 npm run tauri dev
 ```
 
-A tela principal começa **oculta**: abra-a clicando no widget ou pelo ícone na bandeja
-(**Abrir My Pocket**). Para abri-la já no início durante o desenvolvimento:
+The main window starts **hidden**: open it by clicking the widget or from the tray icon
+(**Open My Pocket**). To open it right at startup during development:
 `MYPOCKET_SHOW_MAIN=1 npm run tauri dev`.
 
-Outros comandos:
+Other commands:
 
-| Comando | O que faz |
+| Command | What it does |
 | --- | --- |
-| `npm test` | Testes do núcleo de cálculo (Vitest) |
-| `npm run typecheck` | Verificação de tipos (TypeScript) |
+| `npm test` | Calculation core tests (Vitest) |
+| `npm run typecheck` | Type checking (TypeScript) |
 | `npm run lint` | ESLint |
-| `cargo test --manifest-path src-tauri/Cargo.toml` | Testes do Rust (leitura da cotação) |
-| `npm run tauri build` | Gera o `.deb` e o AppImage |
-| `npm run install:app` | Gera o `.deb`, instala e abre o app |
+| `cargo test --manifest-path src-tauri/Cargo.toml` | Rust tests (exchange rate parsing) |
+| `npm run tauri build` | Builds the `.deb` and the AppImage |
+| `npm run install:app` | Builds the `.deb`, installs it and opens the app |
 
-## Instalação do .deb
+## Installing the .deb
 
 ```bash
 npm run install:app
 ```
 
-O script `scripts/install.sh` roda testes, tipos e lint, gera o `.deb`, fecha o app se estiver aberto,
-instala por cima da versão atual (pede a senha do sudo) e abre o app. Use `npm run install:app -- --fast`
-para pular as verificações. Para fazer à mão:
+The `scripts/install.sh` script runs tests, types and lint, builds the `.deb`, closes the app if it is open,
+installs over the current version (asks for the sudo password) and opens the app. Use `npm run install:app -- --fast`
+to skip the checks. To do it by hand:
 
 ```bash
 npm run tauri build
 sudo apt install ./src-tauri/target/release/bundle/deb/My\ Pocket_0.2.0_amd64.deb
 ```
 
-O app aparece no menu como **My Pocket**. O AppImage fica em
-`src-tauri/target/release/bundle/appimage/` (dê permissão de execução com `chmod +x`).
+The app shows up in the menu as **My Pocket**. The AppImage is in
+`src-tauri/target/release/bundle/appimage/` (make it executable with `chmod +x`).
 
-Para desinstalar: `sudo apt remove my-pocket`.
+To uninstall: `sudo apt remove my-pocket`.
 
-## Uso
+## Usage
 
-- **Fontes**: cadastre quantas fontes de receita quiser (taxa por hora em USD ou BRL, data de início —
-  pode ser no passado —, fim opcional, ciclo de pagamento, horário e máximo de horas por dia). Sem
-  nenhuma fonte, o link **Criar exemplos** cria o Trabalho 1 e o Trabalho 2 do plano.
-- **Ajustes**: horas extras, "Preencher dia" e remoção de horas em dias específicos.
-- **Dias úteis**: desmarque feriados e folgas e clique em **Confirmar mês**. Enquanto o mês atual não é
-  confirmado, o widget mostra um ponto âmbar.
-- **Preferências**: moeda de exibição, período padrão e frequência do widget, cotação, iniciar com o
-  sistema e posição do widget.
-- **Widget**: arraste para mover (a posição é lembrada); clique para abrir a tela; "Hoje ▾" troca o
-  período. A bandeja tem **Mostrar/ocultar widget** e **Sair** (fechar as janelas só as esconde).
+- **Sources**: register as many income sources as you want (hourly rate in USD or BRL, start date —
+  it can be in the past —, optional end, pay cycle, schedule and max hours per day). With
+  no source, the **Create examples** link creates the plan's Job 1 and Job 2. The checkbox on each
+  card turns the source on/off in the totals (off = planned only).
+- **Adjustments**: overtime, "Fill day" and removing hours on specific days.
+- **Workdays**: unmark holidays and days off and click **Confirm month**. While the current month is not
+  confirmed, the widget shows an amber dot.
+- **Preferences**: display currency, default widget period and frequency, exchange rate, launch at
+  login and widget position.
+- **Widget**: drag to move it (the position is remembered); click to open the main window; "Today ▾" switches the
+  period. The tray has **Show/hide widget** and **Quit** (closing the windows only hides them).
 
-## Onde ficam os dados
+## Where the data lives
 
-Tudo é local; só a cotação USD↔BRL vem da internet (AwesomeAPI, com a Frankfurter de reserva).
+Everything is local; only the USD↔BRL exchange rate comes from the internet (AwesomeAPI, with Frankfurter as a fallback).
 
-| Arquivo | Conteúdo |
+| File | Content |
 | --- | --- |
-| `~/.config/com.marcos.mypocket/mypocket.db` | Banco SQLite: fontes, taxas, horários, ajustes, calendários, cotações e preferências |
-| `~/.config/com.marcos.mypocket/.window-state.json` | Posição e tamanho das janelas |
-| `~/.config/autostart/My Pocket.desktop` | Criado só se "Iniciar com o sistema" estiver ligado |
+| `~/.config/com.marcos.mypocket/mypocket.db` | SQLite database: sources, rates, schedules, adjustments, calendars, exchange rates and preferences |
+| `~/.config/com.marcos.mypocket/.window-state.json` | Position and size of the windows |
+| `~/.config/autostart/My Pocket.desktop` | Created only if "Launch at login" is on |
 
-Para começar do zero, feche o app (bandeja → **Sair**) e apague a pasta `~/.config/com.marcos.mypocket`.
+To start from scratch, close the app (tray → **Quit**) and delete the `~/.config/com.marcos.mypocket` folder.
 
-## Widget sempre por cima no Ubuntu (Wayland)
+## Widget always on top on Ubuntu (Wayland)
 
-Na sessão Wayland padrão do Ubuntu, o GNOME não deixa um app se colocar sempre por cima nem escolher
-a própria posição. Por isso o My Pocket se abre pelo **XWayland**: no início do programa, se a variável
-`GDK_BACKEND` não estiver definida, ele usa `GDK_BACKEND=x11`. Nada precisa ser configurado.
+In Ubuntu's default Wayland session, GNOME does not let an app keep itself always on top nor choose
+its own position. That is why My Pocket opens through **XWayland**: at program startup, if the
+`GDK_BACKEND` variable is not set, it uses `GDK_BACKEND=x11`. Nothing needs to be configured.
 
-Se mesmo assim o widget ficar atrás das outras janelas (por exemplo, se você definiu
-`GDK_BACKEND=wayland`), use a alternativa do próprio GNOME:
+If the widget still ends up behind other windows (for example, if you set
+`GDK_BACKEND=wayland`), use GNOME's own alternative:
 
-1. Clique no widget para focá-lo.
-2. Pressione **Alt+Espaço** para abrir o menu da janela.
-3. Escolha **Sempre no topo**.
+1. Click the widget to focus it.
+2. Press **Alt+Space** to open the window menu.
+3. Choose **Always on Top**.
 
-Isso precisa ser repetido a cada abertura do app.
+This has to be repeated every time the app is opened.

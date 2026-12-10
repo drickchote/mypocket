@@ -22,12 +22,12 @@ import { cn } from "@/lib/utils";
 
 const KIND_LABEL: Record<AdjustmentKind, string> = {
   extra: "Horas extras",
-  preencher_dia: "Preencher dia",
-  remover: "Remover horas",
+  fill_day: "Preencher dia",
+  remove: "Remover horas",
 };
 
 function detail(a: Adjustment): string {
-  if (a.kind === "preencher_dia") return "conta como dia cheio";
+  if (a.kind === "fill_day") return "conta como dia cheio";
   if (a.start !== null && a.end !== null) return `${formatClock(a.start)}–${formatClock(a.end)}`;
   return formatDuration(a.minutes ?? 0);
 }
@@ -60,7 +60,7 @@ export function AdjustmentsTab({ data, now }: { data: CoreData; now: Date }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm">
                     <span className="font-medium">{formatDate(a.date, "EEE, dd/MM")}</span> ·{" "}
-                    <span className={cn(a.kind === "remover" ? "text-destructive" : "text-primary")}>
+                    <span className={cn(a.kind === "remove" ? "text-destructive" : "text-primary")}>
                       {KIND_LABEL[a.kind]}
                     </span>
                   </p>
@@ -104,7 +104,7 @@ export function AdjustmentsTab({ data, now }: { data: CoreData; now: Date }) {
   );
 }
 
-type Mode = "intervalo" | "duracao";
+type Mode = "range" | "duration";
 
 function AdjustmentDialog({
   adjustment,
@@ -121,7 +121,7 @@ function AdjustmentDialog({
   const [jobId, setJobId] = useState(String(a?.jobId ?? jobs[0]?.id ?? ""));
   const [kind, setKind] = useState<AdjustmentKind>(a?.kind ?? "extra");
   const [date, setDate] = useState(a?.date ?? defaultDate);
-  const [mode, setMode] = useState<Mode>(a && a.start === null && a.kind !== "preencher_dia" ? "duracao" : "intervalo");
+  const [mode, setMode] = useState<Mode>(a && a.start === null && a.kind !== "fill_day" ? "duration" : "range");
   const [start, setStart] = useState(a?.start != null ? formatClock(a.start) : "18:00");
   const [end, setEnd] = useState(a?.end != null ? formatClock(a.end) : "20:00");
   const [duration, setDuration] = useState(a?.minutes != null ? formatClock(a.minutes) : "01:00");
@@ -132,8 +132,8 @@ function AdjustmentDialog({
     let s: number | null = null;
     let e: number | null = null;
     let minutes: number | null = null;
-    if (kind !== "preencher_dia") {
-      if (mode === "intervalo") {
+    if (kind !== "fill_day") {
+      if (mode === "range") {
         s = parseClock(start);
         e = parseClock(end);
         if (s === null || e === null || e <= s) return setError("O início precisa ser antes do fim (no mesmo dia).");
@@ -184,15 +184,15 @@ function AdjustmentDialog({
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="extra">Horas extras</SelectItem>
-                <SelectItem value="preencher_dia">Preencher dia (conta como dia cheio)</SelectItem>
-                <SelectItem value="remover">Remover horas</SelectItem>
+                <SelectItem value="fill_day">Preencher dia (conta como dia cheio)</SelectItem>
+                <SelectItem value="remove">Remover horas</SelectItem>
               </SelectContent>
             </Select>
           </Field>
-          {kind !== "preencher_dia" && (
+          {kind !== "fill_day" && (
             <>
               <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-                {(["intervalo", "duracao"] as const).map((m) => (
+                {(["range", "duration"] as const).map((m) => (
                   <button
                     key={m}
                     type="button"
@@ -202,11 +202,11 @@ function AdjustmentDialog({
                       mode === m ? "bg-background text-foreground" : "text-muted-foreground",
                     )}
                   >
-                    {m === "intervalo" ? "Início e fim" : "Duração"}
+                    {m === "range" ? "Início e fim" : "Duração"}
                   </button>
                 ))}
               </div>
-              {mode === "intervalo" ? (
+              {mode === "range" ? (
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Início" htmlFor="adj-start">
                     <TimeInput id="adj-start" value={start} onChange={setStart} />

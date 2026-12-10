@@ -21,12 +21,12 @@ function moneyFormatter(currency: Currency, digits: number): Intl.NumberFormat {
   return f;
 }
 
-/** Centavos → "US$ 1.234,56". O arredondamento acontece só aqui. */
+/** Cents → "US$ 1.234,56". Rounding only happens here. */
 export function formatMoney(cents: number, currency: Currency, digits = 2): string {
   return moneyFormatter(currency, digits).format(cents / 100);
 }
 
-/** Valor em unidades da moeda (para o NumberFlow), arredondado ao centavo. */
+/** Value in currency units (for NumberFlow), rounded to the cent. */
 export function centsToUnits(cents: number): number {
   return Math.round(cents) / 100;
 }
@@ -50,7 +50,7 @@ export function formatHourShort(minutes: number): string {
 
 export const WEEKDAY_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 export const WEEKDAY_LETTER = ["D", "S", "T", "Q", "Q", "S", "S"];
-/** Ordem de exibição: segunda a domingo. */
+/** Display order: Monday to Sunday. */
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 /** [1,2,3,4,5] → "seg–sex"; [1,3] → "seg, qua"; [1,2,3,5] → "seg–qua, sex". */
@@ -72,19 +72,19 @@ export function formatWeekdays(weekdays: number[]): string {
 }
 
 export function formatRanges(ranges: Range[]): string {
-  return joinPt(ranges.map((r) => `${formatHourShort(r.start)}–${formatHourShort(r.end)}`));
+  return joinList(ranges.map((r) => `${formatHourShort(r.start)}–${formatHourShort(r.end)}`));
 }
 
-function joinPt(items: string[]): string {
+function joinList(items: string[]): string {
   if (items.length <= 1) return items.join("");
   return `${items.slice(0, -1).join(", ")} e ${items[items.length - 1]}`;
 }
 
-/** Texto do aviso de sobreposição mostrado ao salvar uma fonte. */
+/** Text of the overlap warning shown when saving a source. */
 export function overlapMessage(overlaps: Overlap[]): string {
   return overlaps
     .map((o) => {
-      const where = joinPt(
+      const where = joinList(
         o.groups.map((g) => `${formatWeekdays(g.weekdays)}, ${formatRanges(g.ranges)}`),
       );
       return `Este horário coincide com ${o.jobName} em ${where}. Os dois serão contados ao mesmo tempo.`;
@@ -102,31 +102,31 @@ export function formatDateTime(iso: string): string {
 }
 
 export const PERIOD_LABEL: Record<Period, string> = {
-  dia: "Hoje",
-  semana: "Semana",
-  mes: "Mês",
-  ano: "Ano",
+  day: "Hoje",
+  week: "Semana",
+  month: "Mês",
+  year: "Ano",
 };
 
-/** Complemento de "contados …" no widget. */
+/** Suffix for "counted …" in the widget. */
 export const PERIOD_SUFFIX: Record<Period, string> = {
-  dia: "hoje",
-  semana: "na semana",
-  mes: "no mês",
-  ano: "no ano",
+  day: "hoje",
+  week: "na semana",
+  month: "no mês",
+  year: "no ano",
 };
 
-/** "25,50" ou "25.50" → 2550 centavos. Devolve null se inválido. */
+/** "25,50" or "25.50" → 2550 cents. Returns null if invalid. */
 export function parseMoneyInput(text: string): number | null {
   const clean = text.trim().replace(/\s/g, "").replace(/^(R\$|US\$)/, "");
   if (!clean) return null;
-  // Aceita "1.234,56", "1234,56" e "1234.56".
+  // Accepts "1.234,56", "1234,56" and "1234.56".
   const normalized = clean.includes(",") ? clean.replace(/\./g, "").replace(",", ".") : clean;
   if (!/^\d+(\.\d{0,2})?$/.test(normalized)) return null;
   return Math.round(Number(normalized) * 100);
 }
 
-/** 2550 → "25,50" (para preencher inputs). */
+/** 2550 → "25,50" (to fill inputs). */
 export function centsToInput(cents: number): string {
   return (cents / 100).toFixed(2).replace(".", ",");
 }

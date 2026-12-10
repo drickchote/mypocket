@@ -1,8 +1,8 @@
 import type { Currency } from "./types";
 
 /**
- * Converte centavos entre USD e BRL. `usdBrl` = quantos reais vale 1 dólar.
- * Devolve null se a conversão for necessária e não houver cotação.
+ * Converts cents between USD and BRL. `usdBrl` = how many reais 1 dollar is worth.
+ * Returns null if a conversion is needed and there is no exchange rate.
  */
 export function convertCents(
   cents: number,

@@ -1,45 +1,48 @@
-# My Pocket — regras do projeto
+# My Pocket — project rules
 
-App de desktop (Tauri 2 + React + TypeScript + Vite) que mostra em tempo real quanto
-você está ganhando, calculado a partir do horário de trabalho de cada fonte de receita.
-A especificação é `docs/plano.md`; decisões tomadas fora dela ficam em `DECISIONS.md`.
+Desktop app (Tauri 2 + React + TypeScript + Vite) that shows in real time how much
+you are earning, calculated from the work schedule of each income source.
+The specification is `docs/plan.md`; decisions made outside it go in `DECISIONS.md`.
 
-## Comandos
+## Commands
 
-- `npm test` — Vitest (núcleo de cálculo e utilitários)
+- `npm test` — Vitest (calculation core and utilities)
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run lint` — ESLint
-- `npm run tauri dev` — app em desenvolvimento
-- `npm run tauri build` — gera `.deb` e AppImage em `src-tauri/target/release/bundle/`
-- `npm run install:app` — verifica, gera o `.deb`, fecha o app, instala com sudo e reabre (`-- --fast` pula as verificações)
+- `npm run tauri dev` — app in development
+- `npm run tauri build` — builds `.deb` and AppImage in `src-tauri/target/release/bundle/`
+- `npm run install:app` — checks, builds the `.deb`, closes the app, installs with sudo and reopens it (`-- --fast` skips the checks)
 - Rust: `cargo test --manifest-path src-tauri/Cargo.toml`
 
-## Arquitetura
+## Architecture
 
-- `src/core/` — núcleo de cálculo. **Só funções puras**: sem React, sem banco, sem
-  `Date.now()`/`new Date()` sem argumentos. A hora atual sempre entra como parâmetro `now`.
-  Dinheiro em centavos (taxas são inteiros; resultados podem ter fração de centavo e
-  só são arredondados na exibição). Datas no fuso local, com date-fns.
-- `src/db/` — acesso ao SQLite via `@tauri-apps/plugin-sql`; converte linhas em tipos do núcleo.
-  As migrações ficam em Rust (`src-tauri/src/migrations.rs`).
-- `src/lib/` — formatação (pt-BR), relógio, utilitários de UI.
-- `src/components/ui/` — componentes shadcn/ui (Tailwind v4).
-- `src/windows/` — as duas janelas: `main` (tela de configuração) e `widget`.
-- `src-tauri/` — bandeja, autostart, window-state, cotação (comando Rust `fetch_usd_brl`).
+- `src/core/` — calculation core. **Pure functions only**: no React, no database, no
+  `Date.now()`/`new Date()` without arguments. The current time always comes in as the `now` parameter.
+  Money in cents (rates are integers; results may have fractions of a cent and
+  are only rounded for display). Dates in the local time zone, with date-fns.
+- `src/db/` — SQLite access via `@tauri-apps/plugin-sql`; converts rows into core types.
+  The schema keeps Portuguese names and stored values; `src/db` maps them to the English code
+  (`fromDb` and the `*_DB` maps). Migrations live in Rust (`src-tauri/src/migrations.rs`).
+- `src/lib/` — formatting (pt-BR), clock, UI utilities.
+- `src/components/ui/` — shadcn/ui components (Tailwind v4).
+- `src/windows/` — the two windows: `main` (settings window) and `widget`.
+- `src-tauri/` — tray, autostart, window-state, exchange rate (Rust command `fetch_usd_brl`).
 
-## Regras
+## Rules
 
-- Interface em português do Brasil. Use "fonte de receita" (não "trabalho") na UI.
-- Nunca usar `fetch` do webview para a internet: a cotação vem do comando Rust.
-- Toda mudança de dados emite o evento `data-changed` para sincronizar as janelas.
-- Novas regras de cálculo entram em `src/core` com teste.
-- Tema escuro, cor principal verde. Não adicione gráficos ao widget.
-- No Linux, `main.rs` define `GDK_BACKEND=x11` se não estiver definido (widget sempre por cima).
-- O widget tem 320×150 imposto via GTK em `setup_widget` (o GTK força 200 px de altura sem isso).
-- O app de desenvolvimento usa a mesma pasta de dados do instalado: `~/.config/com.marcos.mypocket/`.
+- Code, comments and documents in English.
+- UI in Brazilian Portuguese. Use "fonte de receita" (not "trabalho") in the UI.
+- Never use the webview's `fetch` for the internet: the exchange rate comes from the Rust command.
+- Every data change emits the `data-changed` event to sync the windows.
+- New calculation rules go in `src/core` with a test.
+- Dark theme, green as the main color. Do not add charts to the widget.
+- Never edit the SQL of an applied migration (sqlx checks its checksum); add a new migration.
+- On Linux, `main.rs` sets `GDK_BACKEND=x11` if it is not set (widget always on top).
+- The widget is 320×150, imposed via GTK in `setup_widget` (GTK forces a 200 px height without it).
+- The development app uses the same data folder as the installed one: `~/.config/com.marcos.mypocket/`.
 
-## Depuração da interface
+## UI debugging
 
-Em builds de depuração: `MYPOCKET_SHOW_MAIN=1` mostra a tela ao iniciar; `MYPOCKET_EVAL_DIR=<pasta>`
-executa cada `<janela>-*.js` colocado na pasta (ex.: `main-1.js`, `widget-1.js`) e
-`invoke("debug_log", { message })` imprime no terminal do `tauri dev`.
+In debug builds: `MYPOCKET_SHOW_MAIN=1` shows the main window on startup; `MYPOCKET_EVAL_DIR=<folder>`
+runs each `<window>-*.js` placed in the folder (e.g. `main-1.js`, `widget-1.js`) and
+`invoke("debug_log", { message })` prints to the `tauri dev` terminal.

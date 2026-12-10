@@ -6,19 +6,19 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::{LogicalSize, Manager, PhysicalPosition, WindowEvent};
 use tauri_plugin_window_state::{AppHandleExt, StateFlags};
 
-/// Mostra e foca a janela principal (usado pelo clique no widget).
+/// Shows and focuses the main window (used by the click on the widget).
 #[tauri::command]
 fn open_main(app: tauri::AppHandle) {
     show_window(&app, "main");
 }
 
-/// Busca a cotação USD→BRL na internet (AwesomeAPI, com Frankfurter de reserva).
+/// Fetches the USD→BRL rate from the internet (AwesomeAPI, with Frankfurter as fallback).
 #[tauri::command]
 async fn fetch_usd_brl() -> Result<quote::Quote, String> {
     quote::fetch_usd_brl().await
 }
 
-/// Só imprime em builds de depuração (usado pelos testes manuais da interface).
+/// Only prints in debug builds (used by the manual UI tests).
 #[tauri::command]
 fn debug_log(_message: String) {
     #[cfg(debug_assertions)]
@@ -38,7 +38,7 @@ pub fn run() {
     let mut builder = tauri::Builder::default();
     #[cfg(desktop)]
     {
-        // Abrir o app de novo (ex.: pelo menu de aplicativos) só mostra a tela da instância aberta.
+        // Opening the app again (e.g. from the app menu) only shows the running instance's window.
         builder = builder
             .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
                 show_window(app, "main");
@@ -56,20 +56,20 @@ pub fn run() {
                 .build(),
         )
         .plugin(
-            // Lembra posição e tamanho (não a visibilidade: a tela principal sempre começa oculta).
+            // Remembers position and size (not visibility: the main window always starts hidden).
             tauri_plugin_window_state::Builder::default()
                 .with_state_flags(StateFlags::POSITION | StateFlags::SIZE)
                 .build(),
         )
         .on_window_event(|window, event| {
-            // Fechar não encerra o app: as janelas só se escondem (sair pela bandeja).
+            // Closing does not quit the app: windows just hide (quit from the tray).
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 let _ = window.hide();
             }
         })
         .setup(|app| {
-            // Depuração: MYPOCKET_SHOW_MAIN=1 abre a janela principal ao iniciar.
+            // Debugging: MYPOCKET_SHOW_MAIN=1 opens the main window on startup.
             if std::env::var_os("MYPOCKET_SHOW_MAIN").is_some() {
                 show_window(app.handle(), "main");
             }
@@ -82,7 +82,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![open_main, fetch_usd_brl, debug_log])
         .run(tauri::generate_context!())
-        .expect("erro ao iniciar o My Pocket");
+        .expect("error while starting My Pocket");
 }
 
 fn toggle_widget(app: &tauri::AppHandle) {
@@ -96,23 +96,23 @@ fn toggle_widget(app: &tauri::AppHandle) {
     }
 }
 
-/// Ícone na bandeja (AppIndicator no Ubuntu): mostrar/ocultar o widget, abrir a tela e sair.
+/// Tray icon (AppIndicator on Ubuntu): show/hide the widget, open the main window and quit.
 fn build_tray(app: &tauri::App) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "abrir", "Abrir My Pocket", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Abrir My Pocket", true, None::<&str>)?;
     let toggle = MenuItem::with_id(app, "widget", "Mostrar/ocultar widget", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "sair", "Sair", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &toggle, &separator, &quit])?;
 
-    let mut tray = TrayIconBuilder::with_id("principal")
+    let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("My Pocket")
         .menu(&menu)
-        // No Linux o clique sempre abre o menu; nos outros sistemas o clique esquerdo abre a tela.
+        // On Linux a click always opens the menu; on other systems a left click opens the main window.
         .show_menu_on_left_click(cfg!(target_os = "linux"))
         .on_menu_event(|app, event| match event.id.as_ref() {
-            "abrir" => show_window(app, "main"),
+            "open" => show_window(app, "main"),
             "widget" => toggle_widget(app),
-            "sair" => app.exit(0),
+            "quit" => app.exit(0),
             _ => {}
         })
         .on_tray_icon_event(|tray, event| {
@@ -132,8 +132,8 @@ fn build_tray(app: &tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Reforça as propriedades do widget. No Linux a GtkWindow tem altura natural de 200 px e ignora
-/// a altura menor da configuração; por isso o tamanho é imposto direto no GTK.
+/// Enforces the widget's properties. On Linux the GtkWindow has a natural height of 200 px and ignores
+/// the smaller height from the config, so the size is imposed directly through GTK.
 fn setup_widget(app: &tauri::AppHandle) {
     let Some(w) = app.get_webview_window("widget") else { return };
     let size = LogicalSize::new(WIDGET_WIDTH, WIDGET_HEIGHT);
@@ -148,7 +148,7 @@ fn setup_widget(app: &tauri::AppHandle) {
     }
     let _ = w.set_skip_taskbar(true);
     let _ = w.set_always_on_top(true);
-    // O gerenciador de janelas só aplica "sempre por cima" depois que a janela é mapeada.
+    // The window manager only applies "always on top" after the window is mapped.
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_millis(800));
         let _ = w.set_always_on_top(true);
@@ -158,7 +158,7 @@ fn setup_widget(app: &tauri::AppHandle) {
 const WIDGET_WIDTH: f64 = 320.0;
 const WIDGET_HEIGHT: f64 = 150.0;
 
-/// Na primeira execução (sem posição salva), coloca o widget no canto superior direito.
+/// On the first run (no saved position), puts the widget in the top-right corner.
 fn place_widget_first_run(app: &tauri::AppHandle) {
     let saved = app
         .path()
@@ -180,8 +180,8 @@ fn place_widget_first_run(app: &tauri::AppHandle) {
     let _ = app.save_window_state(StateFlags::POSITION | StateFlags::SIZE);
 }
 
-/// Só em builds de depuração: MYPOCKET_EVAL_DIR=<pasta> executa cada `<janela>-*.js` colocado
-/// na pasta dentro da janela correspondente (usado para testar a interface sem mouse).
+/// Debug builds only: MYPOCKET_EVAL_DIR=<folder> runs each `<window>-*.js` placed in the folder
+/// inside the matching window (used to test the UI without a mouse).
 #[cfg(debug_assertions)]
 mod debug_eval {
     use std::{fs, thread, time::Duration};

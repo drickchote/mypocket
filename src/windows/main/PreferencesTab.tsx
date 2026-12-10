@@ -20,7 +20,7 @@ function Row({ label, hint, children }: { label: string; hint?: ReactNode; child
   );
 }
 
-/** Número salvo ao sair do campo (evita gravar a cada tecla). */
+/** Number saved when leaving the field (avoids writing on every keystroke). */
 function NumberSetting({
   value,
   min,
@@ -58,9 +58,9 @@ function NumberSetting({
 }
 
 export interface PreferencesExtras {
-  /** Seção da cotação (etapa de cotação). */
+  /** Exchange rate section. */
   quoteSection?: ReactNode;
-  /** Liga/desliga o início com o sistema. */
+  /** Turns launch at login on/off. */
   onAutostartChange?: (enabled: boolean) => Promise<void>;
 }
 
@@ -99,13 +99,13 @@ export function PreferencesTab({ settings, extras }: { settings: Settings; extra
       <Row
         label="Atualização do widget"
         hint={
-          settings.frequencyMode === "tempo_real"
+          settings.frequencyMode === "realtime"
             ? "O valor é redesenhado a cada segundo."
             : "O valor salta para o exato, com a animação de subida."
         }
       >
         <div className="flex items-center gap-2">
-          {settings.frequencyMode !== "tempo_real" && (
+          {settings.frequencyMode !== "realtime" && (
             <NumberSetting
               ariaLabel="A cada"
               value={settings.frequencyValue}
@@ -121,10 +121,10 @@ export function PreferencesTab({ settings, extras }: { settings: Settings; extra
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="tempo_real">Tempo real</SelectItem>
-              <SelectItem value="minutos">Minutos</SelectItem>
-              <SelectItem value="horas">Horas</SelectItem>
-              <SelectItem value="dias">Dias</SelectItem>
+              <SelectItem value="realtime">Tempo real</SelectItem>
+              <SelectItem value="minutes">Minutos</SelectItem>
+              <SelectItem value="hours">Horas</SelectItem>
+              <SelectItem value="days">Dias</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -148,7 +148,7 @@ export function PreferencesTab({ settings, extras }: { settings: Settings; extra
               if (extras?.onAutostartChange) await extras.onAutostartChange(checked);
               save({ autostart: checked });
             } catch {
-              // O erro já foi mostrado; a chave volta ao estado salvo.
+              // The error was already shown; the switch goes back to the saved state.
             }
           }}
         />
@@ -160,11 +160,11 @@ export function PreferencesTab({ settings, extras }: { settings: Settings; extra
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="lembrar">Lembrar a última</SelectItem>
-            <SelectItem value="sup_dir">Canto superior direito</SelectItem>
-            <SelectItem value="sup_esq">Canto superior esquerdo</SelectItem>
-            <SelectItem value="inf_dir">Canto inferior direito</SelectItem>
-            <SelectItem value="inf_esq">Canto inferior esquerdo</SelectItem>
+            <SelectItem value="remember">Lembrar a última</SelectItem>
+            <SelectItem value="top_right">Canto superior direito</SelectItem>
+            <SelectItem value="top_left">Canto superior esquerdo</SelectItem>
+            <SelectItem value="bottom_right">Canto inferior direito</SelectItem>
+            <SelectItem value="bottom_left">Canto inferior esquerdo</SelectItem>
           </SelectContent>
         </Select>
       </Row>

@@ -1,6 +1,6 @@
 import type { Range } from "./types";
 
-/** Une intervalos sobrepostos ou encostados. Ignora intervalos vazios. */
+/** Merges overlapping or touching intervals. Ignores empty intervals. */
 export function unionRanges(ranges: Range[]): Range[] {
   const sorted = ranges.filter((r) => r.end > r.start).sort((a, b) => a.start - b.start);
   const out: Range[] = [];
@@ -15,7 +15,7 @@ export function unionRanges(ranges: Range[]): Range[] {
   return out;
 }
 
-/** Retira de `ranges` tudo o que estiver em `remove`. */
+/** Removes from `ranges` everything that is in `remove`. */
 export function subtractRanges(ranges: Range[], remove: Range[]): Range[] {
   let current = unionRanges(ranges);
   for (const cut of unionRanges(remove)) {
@@ -33,7 +33,7 @@ export function subtractRanges(ranges: Range[], remove: Range[]): Range[] {
   return current;
 }
 
-/** Interseção de duas listas de intervalos. */
+/** Intersection of two interval lists. */
 export function intersectRanges(a: Range[], b: Range[]): Range[] {
   const out: Range[] = [];
   for (const x of unionRanges(a)) {
@@ -50,7 +50,7 @@ export function measure(ranges: Range[]): number {
   return ranges.reduce((sum, r) => sum + (r.end - r.start), 0);
 }
 
-/** Quanto de `ranges` já passou até `upTo` (minutos do dia). */
+/** How much of `ranges` has elapsed up to `upTo` (minutes of the day). */
 export function measureUpTo(ranges: Range[], upTo: number): number {
   return ranges.reduce((sum, r) => sum + Math.max(0, Math.min(r.end, upTo) - r.start), 0);
 }

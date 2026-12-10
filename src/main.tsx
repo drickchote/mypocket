@@ -10,7 +10,7 @@ function windowLabel(): string {
   try {
     return getCurrentWindow().label;
   } catch {
-    // Fora do Tauri (ex.: `npm run dev` no navegador).
+    // Outside Tauri (e.g. `npm run dev` in the browser).
     return new URLSearchParams(window.location.search).get("window") ?? "main";
   }
 }

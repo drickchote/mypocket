@@ -1,26 +1,26 @@
-/** Tipos do núcleo de cálculo. Nada aqui depende de React ou do banco. */
+/** Calculation core types. Nothing here depends on React or the database. */
 
 export type Currency = "USD" | "BRL";
-export type PayCycle = "mensal" | "quinzenal";
-export type Period = "dia" | "semana" | "mes" | "ano";
+export type PayCycle = "monthly" | "biweekly";
+export type Period = "day" | "week" | "month" | "year";
 
-/** Data local no formato `yyyy-MM-dd`. */
+/** Local date in `yyyy-MM-dd` format. */
 export type DateKey = string;
-/** Mês local no formato `yyyy-MM`. */
+/** Local month in `yyyy-MM` format. */
 export type MonthKey = string;
 
-/** Intervalo de trabalho num dia da semana, em minutos desde a meia-noite (fim exclusivo). */
+/** Work interval on a weekday, in minutes since midnight (exclusive end). */
 export interface ScheduleInterval {
-  /** 0 = domingo … 6 = sábado (como `Date.getDay()`). */
+  /** 0 = Sunday … 6 = Saturday (like `Date.getDay()`). */
   weekday: number;
   start: number;
   end: number;
 }
 
 export interface RateEntry {
-  /** Taxa por hora em centavos inteiros, na moeda da fonte. */
+  /** Hourly rate in whole cents, in the source's currency. */
   centsPerHour: number;
-  /** Primeiro dia em que a taxa vale. */
+  /** First day the rate applies. */
   since: DateKey;
 }
 
@@ -30,11 +30,11 @@ export interface Job {
   color: string;
   currency: Currency;
   startDate: DateKey;
-  /** Último dia que conta (inclusivo), ou null. */
+  /** Last day that counts (inclusive), or null. */
   endDate: DateKey | null;
   payCycle: PayCycle;
   payDay: number;
-  /** Teto diário em minutos. */
+  /** Daily cap in minutes. */
   maxMinutesPerDay: number;
   archivedAt: string | null;
   /** Counted in the widget and summary totals. Off = planned-only source. */
@@ -43,24 +43,24 @@ export interface Job {
   schedule: ScheduleInterval[];
 }
 
-export type AdjustmentKind = "extra" | "preencher_dia" | "remover";
+export type AdjustmentKind = "extra" | "fill_day" | "remove";
 
 export interface Adjustment {
   id: number;
   jobId: number;
   date: DateKey;
   kind: AdjustmentKind;
-  /** Início e fim em minutos desde a meia-noite (quando o ajuste é um intervalo). */
+  /** Start and end in minutes since midnight (when the adjustment is an interval). */
   start: number | null;
   end: number | null;
-  /** Duração em minutos (quando o ajuste não é um intervalo). */
+  /** Duration in minutes (when the adjustment is not an interval). */
   minutes: number | null;
 }
 
 export interface MonthCalendar {
   jobId: number;
   month: MonthKey;
-  /** Dias do mês (1–31) marcados como úteis. */
+  /** Days of the month (1–31) marked as workdays. */
   workdays: number[];
   confirmedAt: string | null;
 }
@@ -71,7 +71,7 @@ export interface CoreData {
   calendars: MonthCalendar[];
 }
 
-/** Um intervalo [start, end) em minutos do dia. */
+/** A [start, end) interval in minutes of the day. */
 export interface Range {
   start: number;
   end: number;

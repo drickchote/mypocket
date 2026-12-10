@@ -21,7 +21,7 @@ export default function MainWindow() {
   useQuoteScheduler(state?.quote, state?.settings.quoteIntervalMin);
   const savedAutostart = state?.settings.autostart;
 
-  // A preferência segue o estado real do sistema (o usuário pode ter removido o atalho).
+  // The preference follows the system's actual state (the user may have removed the shortcut).
   useEffect(() => {
     if (savedAutostart === undefined) return;
     void autostartEnabled().then((actual) => {
@@ -42,23 +42,23 @@ export default function MainWindow() {
       <ScrollArea className="h-full">
         <div className="flex flex-col gap-3 p-4">
           <Summary data={data} now={now} currency={settings.displayCurrency} quote={quote} />
-          <Tabs defaultValue="fontes" className="gap-3">
+          <Tabs defaultValue="sources" className="gap-3">
             <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="fontes">Fontes</TabsTrigger>
-              <TabsTrigger value="ajustes">Ajustes</TabsTrigger>
-              <TabsTrigger value="dias">Dias úteis</TabsTrigger>
-              <TabsTrigger value="preferencias">Preferências</TabsTrigger>
+              <TabsTrigger value="sources">Fontes</TabsTrigger>
+              <TabsTrigger value="adjustments">Ajustes</TabsTrigger>
+              <TabsTrigger value="workdays">Dias úteis</TabsTrigger>
+              <TabsTrigger value="preferences">Preferências</TabsTrigger>
             </TabsList>
-            <TabsContent value="fontes">
+            <TabsContent value="sources">
               <JobsTab data={data} now={now} />
             </TabsContent>
-            <TabsContent value="ajustes">
+            <TabsContent value="adjustments">
               <AdjustmentsTab data={data} now={now} />
             </TabsContent>
-            <TabsContent value="dias">
+            <TabsContent value="workdays">
               <CalendarTab data={data} now={now} currency={settings.displayCurrency} usdBrl={quote?.value ?? null} />
             </TabsContent>
-            <TabsContent value="preferencias">
+            <TabsContent value="preferences">
               <PreferencesTab settings={settings} extras={{
                   quoteSection: <QuoteSection quote={quote} />,
                   onAutostartChange: async (enabled) => {

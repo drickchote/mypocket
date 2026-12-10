@@ -14,12 +14,12 @@ import {
 } from "./time";
 import type { DateKey, Job, MonthKey } from "./types";
 
-/** Datas de pagamento da fonte dentro de um mês. */
+/** The source's pay dates within a month. */
 export function payDatesInMonth(job: Job, month: MonthKey): DateKey[] {
   const dim = daysInMonthKey(month);
   const day = Math.min(Math.max(1, Math.round(job.payDay)), 31);
   const dates = new Set<number>();
-  if (job.payCycle === "mensal") {
+  if (job.payCycle === "monthly") {
     dates.add(Math.min(day, dim));
   } else {
     const first = Math.min(day, 15);
@@ -33,7 +33,7 @@ function monthShift(month: MonthKey, delta: number): MonthKey {
   return toMonthKey(addMonths(parseMonthKey(month), delta));
 }
 
-/** Último pagamento estritamente antes de `today`. */
+/** Last payment strictly before `today`. */
 export function lastPayDateBefore(job: Job, today: DateKey): DateKey {
   const month = today.slice(0, 7);
   for (let i = 0; i <= 2; i++) {
@@ -43,7 +43,7 @@ export function lastPayDateBefore(job: Job, today: DateKey): DateKey {
   return addDaysKey(today, -31);
 }
 
-/** Próximo pagamento em `today` ou depois. */
+/** Next payment on or after `today`. */
 export function nextPayDate(job: Job, today: DateKey): DateKey {
   const month = today.slice(0, 7);
   for (let i = 0; i <= 2; i++) {
@@ -54,12 +54,12 @@ export function nextPayDate(job: Job, today: DateKey): DateKey {
 }
 
 export interface Accumulated extends RangeTotal {
-  /** Primeiro dia somado (dia seguinte ao último pagamento, ou o início da fonte). */
+  /** First day summed (the day after the last payment, or the source's start). */
   from: DateKey;
   nextPayDate: DateKey;
 }
 
-/** Acumulado desde o último pagamento até agora. */
+/** Accumulated from the last payment until now. */
 export function accumulatedUntilPay(job: Job, now: Date, index: CoreIndex): Accumulated {
   const today = toDateKey(now);
   const from = maxKey(addDaysKey(lastPayDateBefore(job, today), 1), job.startDate);
@@ -67,7 +67,7 @@ export function accumulatedUntilPay(job: Job, now: Date, index: CoreIndex): Accu
   return { ...total, from, nextPayDate: nextPayDate(job, today) };
 }
 
-/** Projeção do mês de `now`: soma do valor do dia completo de cada dia do mês. */
+/** Projection for the month of `now`: sum of the full-day value of each day of the month. */
 export function monthProjection(job: Job, now: Date, index: CoreIndex): RangeTotal {
   const days = monthDays(toMonthKey(now));
   const from = maxKey(days[0], job.startDate);

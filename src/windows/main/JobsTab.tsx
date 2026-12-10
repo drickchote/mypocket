@@ -29,7 +29,7 @@ import { cn } from "@/lib/utils";
 import { JobForm } from "./JobForm";
 
 export function JobsTab({ data, now }: { data: CoreData; now: Date }) {
-  // null = lista; "new" = criando; número = editando a fonte com esse id.
+  // null = list; "new" = creating; number = editing the source with that id.
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [toDelete, setToDelete] = useState<Job | null>(null);
 

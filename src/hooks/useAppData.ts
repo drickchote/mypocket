@@ -16,7 +16,7 @@ async function fetchAll(): Promise<AppData> {
   return { data, settings, quote };
 }
 
-/** Carrega os dados do SQLite e recarrega quando qualquer janela grava algo. */
+/** Loads the data from SQLite and reloads it when any window writes something. */
 export function useAppData() {
   const [state, setState] = useState<AppData | null>(null);
   const [error, setError] = useState<string | null>(null);

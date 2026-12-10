@@ -104,7 +104,7 @@
     }
 }
 
-/* Janela do widget: fundo transparente, só o card aparece. */
+/* Widget window: transparent background, only the card shows. */
 html.widget,
 html.widget body,
 html.widget #root {

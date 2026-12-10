@@ -14,12 +14,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const STATUS_TEXT = {
-  no_horario: "No horário",
-  meta_batida: "Meta batida",
-  fora_do_horario: "Fora do horário",
+  working: "No horário",
+  target_reached: "Meta batida",
+  off_hours: "Fora do horário",
 } as const;
 
-/** Mostra na moeda de exibição quando dá para converter; senão, na moeda da fonte. */
+/** Shows the display currency when it can convert; otherwise, the source's currency. */
 function money(cents: number, from: Currency, to: Currency, usdBrl: number | null): string {
   const converted = convertCents(cents, from, to, usdBrl);
   return converted === null ? formatMoney(cents, from) : formatMoney(converted, to);
@@ -37,7 +37,7 @@ export function Summary({
   quote: ExchangeQuote | null;
 }) {
   const usdBrl = quote?.value ?? null;
-  const snap = computeSnapshot(data, now, "dia", currency, usdBrl);
+  const snap = computeSnapshot(data, now, "day", currency, usdBrl);
   const insights = computeInsights(data, now);
   const totals = insights.length > 1 ? sumInsights(insights, currency, usdBrl) : null;
   const unconfirmed = unconfirmedCurrentMonth(data, now);
@@ -50,7 +50,7 @@ export function Summary({
         <span
           className={cn(
             "rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
-            snap.status === "no_horario" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+            snap.status === "working" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
           )}
         >
           {STATUS_TEXT[snap.status]}

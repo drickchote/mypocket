@@ -1,7 +1,7 @@
 [package]
 name = "mypocket"
 version = "0.2.0"
-description = "My Pocket — quanto você está ganhando agora"
+description = "My Pocket — how much you are earning right now"
 authors = ["Marcos Santos"]
 edition = "2024"
 

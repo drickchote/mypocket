@@ -12,12 +12,12 @@ if ! command -v cargo >/dev/null && [[ -f "$HOME/.cargo/env" ]]; then
   . "$HOME/.cargo/env"
 fi
 if ! command -v cargo >/dev/null; then
-  echo "cargo não encontrado. Instale o Rust (rustup) e rode de novo." >&2
+  echo "cargo not found. Install Rust (rustup) and run again." >&2
   exit 1
 fi
 
 if [[ "${1:-}" != "--fast" ]]; then
-  echo "==> Verificando (testes, tipos, lint)"
+  echo "==> Checking (tests, types, lint)"
   npm test
   npm run typecheck
   npm run lint
@@ -26,17 +26,17 @@ fi
 version=$(node -p "require('./package.json').version")
 deb="src-tauri/target/release/bundle/deb/My Pocket_${version}_amd64.deb"
 
-echo "==> Gerando o .deb da versão ${version}"
+echo "==> Building the .deb for version ${version}"
 npm run tauri build -- --bundles deb
 
 if [[ ! -f "$deb" ]]; then
-  echo "Pacote não encontrado: $deb" >&2
+  echo "Package not found: $deb" >&2
   exit 1
 fi
 
 # The app lives in the tray and only allows one instance: close it before installing.
 if pgrep -x mypocket >/dev/null; then
-  echo "==> Fechando o app aberto"
+  echo "==> Closing the running app"
   pkill -x mypocket || true
   for _ in {1..20}; do
     pgrep -x mypocket >/dev/null || break
@@ -44,10 +44,10 @@ if pgrep -x mypocket >/dev/null; then
   done
 fi
 
-echo "==> Instalando (pede a senha do sudo)"
+echo "==> Installing (asks for the sudo password)"
 sudo apt install -y --reinstall "./$deb"
 
-echo "==> Abrindo o My Pocket"
+echo "==> Opening My Pocket"
 setsid mypocket >/dev/null 2>&1 < /dev/null &
 
-echo "Pronto: My Pocket ${version} instalado."
+echo "Done: My Pocket ${version} installed."

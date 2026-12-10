@@ -1,8 +1,8 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
-// Fuso fixo nos testes para que dias da semana e meia-noite sejam determinísticos.
-// (O Brasil não tem horário de verão desde 2019.)
+// Fixed time zone in tests so weekdays and midnight are deterministic.
+// (Brazil has had no daylight saving time since 2019.)
 process.env.TZ = "America/Sao_Paulo";
 
 export default defineConfig({

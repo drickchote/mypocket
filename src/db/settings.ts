@@ -1,8 +1,23 @@
 import type { Currency, Period } from "@/core/types";
-import { getDb, notifyChanged } from "./database";
+import { fromDb, getDb, notifyChanged, type DbValues } from "./database";
 
-export type FrequencyMode = "tempo_real" | "minutos" | "horas" | "dias";
-export type WidgetPosition = "lembrar" | "sup_dir" | "sup_esq" | "inf_dir" | "inf_esq";
+export type FrequencyMode = "realtime" | "minutes" | "hours" | "days";
+export type WidgetPosition = "remember" | "top_right" | "top_left" | "bottom_right" | "bottom_left";
+
+const PERIOD_DB: DbValues<Period> = { day: "dia", week: "semana", month: "mes", year: "ano" };
+const FREQUENCY_DB: DbValues<FrequencyMode> = {
+  realtime: "tempo_real",
+  minutes: "minutos",
+  hours: "horas",
+  days: "dias",
+};
+const POSITION_DB: DbValues<WidgetPosition> = {
+  remember: "lembrar",
+  top_right: "sup_dir",
+  top_left: "sup_esq",
+  bottom_right: "inf_dir",
+  bottom_left: "inf_esq",
+};
 
 export interface Settings {
   displayCurrency: Currency;
@@ -16,12 +31,12 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   displayCurrency: "USD",
-  widgetPeriod: "dia",
-  frequencyMode: "tempo_real",
+  widgetPeriod: "day",
+  frequencyMode: "realtime",
   frequencyValue: 15,
   quoteIntervalMin: 60,
   autostart: false,
-  widgetPosition: "lembrar",
+  widgetPosition: "remember",
 };
 
 interface SettingsRow {
@@ -41,16 +56,12 @@ export async function loadSettings(): Promise<Settings> {
   if (!r) return DEFAULT_SETTINGS;
   return {
     displayCurrency: r.moeda_exibicao === "BRL" ? "BRL" : "USD",
-    widgetPeriod: (["dia", "semana", "mes", "ano"].includes(r.periodo_widget)
-      ? r.periodo_widget
-      : "dia") as Period,
-    frequencyMode: (["tempo_real", "minutos", "horas", "dias"].includes(r.frequencia_modo)
-      ? r.frequencia_modo
-      : "tempo_real") as FrequencyMode,
+    widgetPeriod: fromDb(PERIOD_DB, r.periodo_widget, "day"),
+    frequencyMode: fromDb(FREQUENCY_DB, r.frequencia_modo, "realtime"),
     frequencyValue: Math.max(1, Number(r.frequencia_valor) || 1),
     quoteIntervalMin: Math.max(5, Number(r.intervalo_cotacao_min) || 60),
     autostart: Boolean(r.iniciar_com_sistema),
-    widgetPosition: (r.posicao_widget || "lembrar") as WidgetPosition,
+    widgetPosition: fromDb(POSITION_DB, r.posicao_widget, "remember"),
   };
 }
 
@@ -63,28 +74,28 @@ export async function saveSettings(patch: Partial<Settings>): Promise<void> {
      WHERE id = 1`,
     [
       s.displayCurrency,
-      s.widgetPeriod,
-      s.frequencyMode,
+      PERIOD_DB[s.widgetPeriod],
+      FREQUENCY_DB[s.frequencyMode],
       Math.max(1, Math.round(s.frequencyValue)),
       Math.max(5, Math.round(s.quoteIntervalMin)),
       s.autostart ? 1 : 0,
-      s.widgetPosition,
+      POSITION_DB[s.widgetPosition],
     ],
   );
   await notifyChanged();
 }
 
-/** Intervalo do relógio do widget em ms (0 = tempo real, a cada segundo). */
+/** Widget clock interval in ms (real time = every second). */
 export function frequencyMs(s: Pick<Settings, "frequencyMode" | "frequencyValue">): number {
   const v = Math.max(1, s.frequencyValue);
   switch (s.frequencyMode) {
-    case "tempo_real":
+    case "realtime":
       return 1000;
-    case "minutos":
+    case "minutes":
       return v * 60_000;
-    case "horas":
+    case "hours":
       return v * 3_600_000;
-    case "dias":
+    case "days":
       return v * 86_400_000;
   }
 }

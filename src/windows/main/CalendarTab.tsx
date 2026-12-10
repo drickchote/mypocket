@@ -45,7 +45,7 @@ export function CalendarTab({
   const isCurrent = month === toMonthKey(now);
   const today = toDateKey(now);
 
-  // Projeção com o calendário como está na tela (como se estivesse confirmado).
+  // Projection with the calendar as shown on screen (as if it were confirmed).
   const preview: CoreData = {
     ...data,
     calendars: [

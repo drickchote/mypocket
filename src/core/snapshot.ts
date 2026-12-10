@@ -5,13 +5,13 @@ import { periodRange, sumJobRange, type DateRange, type RangeTotal } from "./per
 import { monthDays, toDateKey, toMonthKey } from "./time";
 import type { CoreData, Currency, Job, Period } from "./types";
 
-export type WidgetStatus = "no_horario" | "meta_batida" | "fora_do_horario";
+export type WidgetStatus = "working" | "target_reached" | "off_hours";
 
 export interface SnapshotJob {
   job: Job;
-  /** Total do período, na moeda da fonte. */
+  /** Period total, in the source's currency. */
   period: RangeTotal;
-  /** Total do período na moeda de exibição (null se faltar cotação). */
+  /** Period total in the display currency (null if the exchange rate is missing). */
   periodDisplayCents: number | null;
   activeNow: boolean;
   reachedTargetToday: boolean;
@@ -22,16 +22,16 @@ export interface Snapshot {
   period: Period;
   range: DateRange;
   currency: Currency;
-  /** Soma do período na moeda de exibição. */
+  /** Period sum in the display currency. */
   totalCents: number;
-  /** Tempo contado no período, somando as fontes. */
+  /** Time counted in the period, summing the sources. */
   minutes: number;
-  /** Fontes contando agora. */
+  /** Sources counting now. */
   activeJobs: Job[];
-  /** Valor do minuto somado das fontes contando agora, na moeda de exibição. */
+  /** Combined per-minute value of the sources counting now, in the display currency. */
   activeCentsPerMinute: number;
   status: WidgetStatus;
-  /** Alguma fonte em outra moeda ficou de fora por falta de cotação. */
+  /** Some source in another currency was left out for lack of an exchange rate. */
   missingRate: boolean;
   jobs: SnapshotJob[];
 }
@@ -46,7 +46,7 @@ export function countedJobs(data: CoreData): Job[] {
   return data.jobs.filter(countsInTotal);
 }
 
-/** Valores do widget para o período escolhido. */
+/** Widget values for the chosen period. */
 export function computeSnapshot(
   data: CoreData,
   now: Date,
@@ -92,10 +92,10 @@ export function computeSnapshot(
   }
 
   const status: WidgetStatus = activeJobs.length
-    ? "no_horario"
+    ? "working"
     : anyReached
-      ? "meta_batida"
-      : "fora_do_horario";
+      ? "target_reached"
+      : "off_hours";
 
   return {
     period,
@@ -113,10 +113,10 @@ export function computeSnapshot(
 
 export interface JobInsight {
   job: Job;
-  /** Todos os valores em centavos na moeda da fonte. */
+  /** All values in cents in the source's currency. */
   centsPerHour: number;
   centsPerMinute: number;
-  /** Valor de um dia cheio (min(teto, maior jornada) × taxa de hoje). */
+  /** Value of a full day (min(cap, longest shift) × today's rate). */
   dayCents: number;
   today: RangeTotal;
   activeNow: boolean;
@@ -124,7 +124,7 @@ export interface JobInsight {
   projection: RangeTotal;
 }
 
-/** Insights da tela: minuto, hora, dia, hoje, acumulado até o pagamento e projeção do mês. */
+/** Main-window insights: minute, hour, day, today, accumulated until payday and month projection. */
 export function computeInsights(data: CoreData, now: Date): JobInsight[] {
   const index = indexData(data);
   const today = toDateKey(now);
@@ -178,8 +178,8 @@ export function sumInsights(insights: JobInsight[], to: Currency, usdBrl: number
 }
 
 /**
- * Fontes cujo mês atual ainda não foi confirmado (alerta âmbar).
- * Só conta fontes vigentes no mês e com horário.
+ * Sources whose current month has not been confirmed yet (amber alert).
+ * Only counts sources in effect during the month and with a schedule.
  */
 export function unconfirmedCurrentMonth(data: CoreData, now: Date): Job[] {
   const month = toMonthKey(now);

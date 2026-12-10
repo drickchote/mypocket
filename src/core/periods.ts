@@ -15,32 +15,32 @@ export interface DateRange {
   to: DateKey;
 }
 
-/** Intervalo de datas do período do calendário que contém `now`. Semana = segunda a domingo. */
+/** Date range of the calendar period containing `now`. Week = Monday to Sunday. */
 export function periodRange(period: Period, now: Date): DateRange {
   switch (period) {
-    case "dia":
+    case "day":
       return { from: toDateKey(now), to: toDateKey(now) };
-    case "semana":
+    case "week":
       return {
         from: toDateKey(startOfWeek(now, { weekStartsOn: 1 })),
         to: toDateKey(endOfWeek(now, { weekStartsOn: 1 })),
       };
-    case "mes":
+    case "month":
       return { from: toDateKey(startOfMonth(now)), to: toDateKey(endOfMonth(now)) };
-    case "ano":
+    case "year":
       return { from: toDateKey(startOfYear(now)), to: toDateKey(endOfYear(now)) };
   }
 }
 
 export interface RangeTotal {
   minutes: number;
-  /** Centavos (com fração) na moeda da fonte. */
+  /** Cents (with fraction) in the source's currency. */
   cents: number;
 }
 
 /**
- * Soma uma fonte de `from` a `to`, olhando o relógio em `now`.
- * Só percorre os dias entre o início da fonte e hoje (dias futuros valem zero).
+ * Sums a source from `from` to `to`, reading the clock at `now`.
+ * Only walks the days between the source's start and today (future days are worth zero).
  */
 export function sumJobRange(
   job: Job,

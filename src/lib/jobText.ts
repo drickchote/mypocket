@@ -2,7 +2,7 @@ import { rateFor, scheduleRangesFor, scheduleWeekdays } from "@/core/day";
 import type { DateKey, Job } from "@/core/types";
 import { formatDuration, formatMoney, formatRanges, formatWeekdays } from "./format";
 
-/** "seg–sex, 9h–18h" (agrupa dias com os mesmos intervalos). */
+/** "seg–sex, 9h–18h" (groups days with the same intervals). */
 export function scheduleSummary(job: Pick<Job, "schedule">): string {
   const j = job as Job;
   const groups: { days: number[]; text: string }[] = [];
@@ -25,7 +25,7 @@ export function maxHoursText(job: Job): string {
 }
 
 export function payText(job: Job): string {
-  if (job.payCycle === "mensal") return `Mensal, dia ${job.payDay}`;
+  if (job.payCycle === "monthly") return `Mensal, dia ${job.payDay}`;
   const second = job.payDay >= 15 ? "último dia" : `dia ${job.payDay + 15}`;
   return `Quinzenal, dia ${Math.min(job.payDay, 15)} e ${second}`;
 }

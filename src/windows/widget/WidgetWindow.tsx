@@ -26,9 +26,9 @@ import { cn } from "@/lib/utils";
 import { applyWidgetPosition } from "./position";
 
 const STATUS: Record<WidgetStatus, { text: string; className: string }> = {
-  no_horario: { text: "NO HORÁRIO", className: "bg-primary/15 text-primary" },
-  meta_batida: { text: "META BATIDA", className: "bg-muted text-muted-foreground" },
-  fora_do_horario: { text: "FORA DO HORÁRIO", className: "bg-muted text-muted-foreground" },
+  working: { text: "NO HORÁRIO", className: "bg-primary/15 text-primary" },
+  target_reached: { text: "META BATIDA", className: "bg-muted text-muted-foreground" },
+  off_hours: { text: "FORA DO HORÁRIO", className: "bg-muted text-muted-foreground" },
 };
 
 const DRAG_THRESHOLD = 4;
@@ -39,12 +39,12 @@ export default function WidgetWindow() {
   const now = useClock(settings ? frequencyMs(settings) : 1000);
   const position = settings?.widgetPosition;
 
-  // Posição pré-definida (canto da tela), aplicada ao abrir e quando a preferência muda.
+  // Preset position (screen corner), applied on open and when the preference changes.
   useEffect(() => {
-    if (position && position !== "lembrar") void applyWidgetPosition(position);
+    if (position && position !== "remember") void applyWidgetPosition(position);
   }, [position]);
 
-  // Salva a posição depois de arrastar (além do salvamento automático ao sair).
+  // Saves the position after dragging (besides the automatic save on exit).
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unlisten = getCurrentWindow().onMoved(() => {
@@ -57,7 +57,7 @@ export default function WidgetWindow() {
     };
   }, []);
 
-  // Arrastar move a janela; clique simples abre a tela principal.
+  // Dragging moves the window; a simple click opens the main window.
   const down = useRef<{ x: number; y: number; dragging: boolean } | null>(null);
   const onMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;

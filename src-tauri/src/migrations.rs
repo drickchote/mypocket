@@ -1,14 +1,18 @@
 use tauri_plugin_sql::{Migration, MigrationKind};
 
-/// Caminho do banco, relativo à pasta de configuração do app.
+/// Database path, relative to the app's config folder.
 pub const DB_URL: &str = "sqlite:mypocket.db";
 
-/// Sete tabelas do plano. Dinheiro em centavos; horários como hora de relógio ("09:00").
+/// The plan's seven tables. Money in cents; schedules as clock time ("09:00").
+///
+/// The schema keeps its original Portuguese names and stored values; the TypeScript layer
+/// (`src/db`) maps them to English. Never edit the SQL of an applied migration: sqlx stores a
+/// checksum of it and refuses to open the database if it changes. Add a new migration instead.
 pub fn migrations() -> Vec<Migration> {
     vec![
         Migration {
             version: 1,
-            description: "esquema inicial",
+            description: "initial schema",
             sql: r#"
 CREATE TABLE job (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -84,7 +88,7 @@ INSERT INTO settings (id) VALUES (1);
         },
         Migration {
             version: 2,
-            description: "fonte ativa no total",
+            description: "source counted in the total",
             // 1 = counted in the widget and summary totals; 0 = planned only (left out of the total).
             sql: "ALTER TABLE job ADD COLUMN ativo INTEGER NOT NULL DEFAULT 1;",
             kind: MigrationKind::Up,

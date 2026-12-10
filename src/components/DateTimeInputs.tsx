@@ -4,8 +4,8 @@ import { isValidDateKey } from "@/core/time";
 
 type BaseProps = Omit<ComponentProps<typeof Input>, "value" | "onChange" | "type">;
 
-/** Valor emitido quando o texto digitado não forma uma data válida. */
-export const INVALID_DATE = "invalida";
+/** Value emitted when the typed text does not form a valid date. */
+export const INVALID_DATE = "invalid";
 
 function keyToText(key: string): string {
   if (!isValidDateKey(key)) return "";
@@ -21,8 +21,8 @@ function maskDate(raw: string): string {
 }
 
 /**
- * Data no formato brasileiro (dd/mm/aaaa). Emite `yyyy-MM-dd`, "" (vazio) ou INVALID_DATE.
- * Os inputs nativos do WebKitGTK seguem o locale do sistema (às vezes mm/dd e AM/PM).
+ * Date in Brazilian format (dd/mm/yyyy). Emits `yyyy-MM-dd`, "" (empty) or INVALID_DATE.
+ * WebKitGTK's native inputs follow the system locale (sometimes mm/dd and AM/PM).
  */
 export function DateInput({
   value,
@@ -31,7 +31,7 @@ export function DateInput({
 }: BaseProps & { value: string; onChange: (key: string) => void }) {
   const [text, setText] = useState(() => keyToText(value));
   const [lastValue, setLastValue] = useState(value);
-  // Valor alterado de fora (ex.: botão limpar): sincroniza o texto durante a renderização.
+  // Value changed from outside (e.g. the clear button): sync the text during render.
   if (value !== lastValue) {
     setLastValue(value);
     if (value !== INVALID_DATE) setText(keyToText(value));
@@ -66,7 +66,7 @@ function maskTime(raw: string): string {
   return `${digits.slice(0, 2)}:${digits.slice(2)}`;
 }
 
-/** Hora de relógio 24 h (HH:MM). Emite o texto; valide com `parseClock`. */
+/** 24 h clock time (HH:MM). Emits the text; validate with `parseClock`. */
 export function TimeInput({
   value,
   onChange,

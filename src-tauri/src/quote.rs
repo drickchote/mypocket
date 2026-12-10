@@ -1,12 +1,12 @@
-//! Cotação USD→BRL buscada pelo Rust (o webview nunca acessa a internet diretamente).
-//! Fonte principal: AwesomeAPI (sem chave). Reserva: Frankfurter.
+//! USD→BRL exchange rate fetched by Rust (the webview never accesses the internet directly).
+//! Main source: AwesomeAPI (no key). Fallback: Frankfurter.
 
 use serde::Serialize;
 use std::time::Duration;
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Quote {
-    /// Quantos reais vale 1 dólar.
+    /// How many reais 1 dollar is worth.
     pub value: f64,
     pub source: String,
 }
@@ -54,7 +54,7 @@ fn valid(value: f64) -> Option<f64> {
     (value.is_finite() && value > 0.5 && value < 100.0).then_some(value)
 }
 
-/// Tenta cada fonte em ordem e devolve a primeira cotação válida.
+/// Tries each source in order and returns the first valid rate.
 pub async fn fetch_usd_brl() -> Result<Quote, String> {
     let client = reqwest::Client::builder()
         .timeout(Duration::from_secs(10))
@@ -67,7 +67,7 @@ pub async fn fetch_usd_brl() -> Result<Quote, String> {
             let resp = client.get(p.url).send().await.map_err(|e| e.to_string())?;
             let resp = resp.error_for_status().map_err(|e| e.to_string())?;
             let json: serde_json::Value = resp.json().await.map_err(|e| e.to_string())?;
-            (p.parse)(&json).ok_or_else(|| "resposta sem cotação válida".to_string())
+            (p.parse)(&json).ok_or_else(|| "response without a valid rate".to_string())
         }
         .await;
         match result {
@@ -75,7 +75,7 @@ pub async fn fetch_usd_brl() -> Result<Quote, String> {
             Err(e) => errors.push(format!("{}: {e}", p.name)),
         }
     }
-    Err(format!("Não foi possível buscar a cotação ({})", errors.join("; ")))
+    Err(format!("Could not fetch the exchange rate ({})", errors.join("; ")))
 }
 
 #[cfg(test)]

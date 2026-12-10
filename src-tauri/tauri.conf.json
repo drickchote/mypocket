@@ -64,8 +64,8 @@
       "icons/icon.ico"
     ],
     "category": "Finance",
-    "shortDescription": "Quanto você está ganhando agora, em tempo real",
-    "longDescription": "My Pocket mostra, num widget sempre visível, quanto você ganha enquanto trabalha, calculado pelo horário de cada fonte de receita.",
+    "shortDescription": "How much you are earning right now, in real time",
+    "longDescription": "My Pocket shows, in an always-visible widget, how much you earn while you work, calculated from the schedule of each income source.",
     "copyright": "© 2026 Marcos Santos",
     "linux": {
       "deb": {

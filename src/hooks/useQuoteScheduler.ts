@@ -3,8 +3,8 @@ import type { ExchangeQuote } from "@/db/repo";
 import { isQuoteDue, refreshQuote, RETRY_AFTER_FAILURE_MS } from "@/lib/quote";
 
 /**
- * Busca a cotação no intervalo configurado (padrão 1 h). Roda só na janela principal, que existe
- * (oculta) durante toda a vida do app. Sem internet, vale a última cotação salva.
+ * Fetches the exchange rate at the configured interval (default 1 h). Runs only in the main window,
+ * which exists (hidden) for the app's whole lifetime. Offline, the last saved rate applies.
  */
 export function useQuoteScheduler(quote: ExchangeQuote | null | undefined, intervalMin: number | undefined) {
   const lastFailure = useRef(0);
@@ -23,7 +23,7 @@ export function useQuoteScheduler(quote: ExchangeQuote | null | undefined, inter
         await refreshQuote();
       } catch (err) {
         lastFailure.current = Date.now();
-        console.warn("Cotação indisponível; usando a última salva.", err);
+        console.warn("Exchange rate unavailable; using the last saved one.", err);
       } finally {
         busy.current = false;
       }

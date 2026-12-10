@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-/** Rótulo + controle + dica/erro, empilhados. */
+/** Label + control + hint/error, stacked. */
 export function Field({
   label,
   htmlFor,

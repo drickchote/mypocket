@@ -11,9 +11,12 @@ import type {
   PayCycle,
   ScheduleInterval,
 } from "@/core/types";
-import { getDb, notifyChanged, nowIso } from "./database";
+import { fromDb, getDb, notifyChanged, nowIso, type DbValues } from "./database";
 
-// ---------- leitura ----------
+const PAY_CYCLE_DB: DbValues<PayCycle> = { monthly: "mensal", biweekly: "quinzenal" };
+const ADJUSTMENT_KIND_DB: DbValues<AdjustmentKind> = { extra: "extra", fill_day: "preencher_dia", remove: "remover" };
+
+// ---------- reading ----------
 
 interface JobRow {
   id: number;
@@ -64,7 +67,7 @@ function parseWorkdays(json: string): number[] {
   }
 }
 
-/** Carrega tudo o que o núcleo precisa (inclusive fontes arquivadas, para a aba Fontes). */
+/** Loads everything the core needs (including archived sources, for the Sources tab). */
 export async function loadCoreData(): Promise<CoreData> {
   const db = await getDb();
   const [jobs, rates, schedules, adjustments, calendars] = await Promise.all([
@@ -83,7 +86,7 @@ export async function loadCoreData(): Promise<CoreData> {
         currency: r.moeda === "BRL" ? "BRL" : "USD",
         startDate: r.data_inicio,
         endDate: r.data_fim || null,
-        payCycle: r.ciclo_pagamento === "quinzenal" ? "quinzenal" : "mensal",
+        payCycle: fromDb(PAY_CYCLE_DB, r.ciclo_pagamento, "monthly"),
         payDay: r.dia_pagamento,
         maxMinutesPerDay: Math.round(Number(r.max_horas_dia) * 60),
         archivedAt: r.arquivado_em,
@@ -105,7 +108,7 @@ export async function loadCoreData(): Promise<CoreData> {
         id: r.id,
         jobId: r.job_id,
         date: r.data,
-        kind: r.tipo as AdjustmentKind,
+        kind: fromDb(ADJUSTMENT_KIND_DB, r.tipo, "extra"),
         start: r.inicio ? parseClock(r.inicio) : null,
         end: r.fim ? parseClock(r.fim) : null,
         minutes: r.minutos,
@@ -122,7 +125,7 @@ export async function loadCoreData(): Promise<CoreData> {
   };
 }
 
-// ---------- fontes de receita ----------
+// ---------- income sources ----------
 
 export interface JobInput {
   id: number | null;
@@ -135,9 +138,9 @@ export interface JobInput {
   payDay: number;
   maxMinutesPerDay: number;
   schedule: ScheduleInterval[];
-  /** Taxa a gravar e a data a partir da qual vale. */
+  /** Rate to store and the date from which it applies. */
   rate: { centsPerHour: number; since: DateKey };
-  /** Nova taxa: apaga as taxas com vigência posterior (a nova vale de `since` em diante). */
+  /** New rate: deletes rates effective later (the new one applies from `since` onwards). */
   replaceLaterRates?: boolean;
 }
 
@@ -161,7 +164,7 @@ async function upsertRate(jobId: number, centsPerHour: number, since: DateKey) {
   );
 }
 
-/** Cria ou atualiza uma fonte. Devolve o id. */
+/** Creates or updates a source. Returns the id. */
 export async function saveJob(input: JobInput, notify = true): Promise<number> {
   const db = await getDb();
   const values = [
@@ -170,7 +173,7 @@ export async function saveJob(input: JobInput, notify = true): Promise<number> {
     input.currency,
     input.startDate,
     input.endDate,
-    input.payCycle,
+    PAY_CYCLE_DB[input.payCycle],
     input.payDay,
     input.maxMinutesPerDay / 60,
   ];
@@ -201,7 +204,7 @@ export async function saveJob(input: JobInput, notify = true): Promise<number> {
 export async function deleteRate(jobId: number, since: DateKey): Promise<void> {
   const db = await getDb();
   const rows = await db.select<{ n: number }[]>("SELECT COUNT(*) AS n FROM job_rate WHERE job_id = $1", [jobId]);
-  if ((rows[0]?.n ?? 0) <= 1) return; // a fonte precisa de pelo menos uma taxa
+  if ((rows[0]?.n ?? 0) <= 1) return; // a source needs at least one rate
   await db.execute("DELETE FROM job_rate WHERE job_id = $1 AND vigente_desde = $2", [jobId, since]);
   await notifyChanged();
 }
@@ -228,7 +231,7 @@ export async function deleteJob(id: number): Promise<void> {
   await notifyChanged();
 }
 
-/** As duas fontes de exemplo do plano (início = hoje). */
+/** The plan's two example sources (start = today). */
 export async function createExampleJobs(now: Date): Promise<void> {
   const today = toDateKey(now);
   const schedule: ScheduleInterval[] = [1, 2, 3, 4, 5].map((weekday) => ({
@@ -245,17 +248,17 @@ export async function createExampleJobs(now: Date): Promise<void> {
     schedule,
   };
   await saveJob(
-    { ...base, name: "Trabalho 1", color: "#22c55e", payCycle: "mensal", payDay: 31, rate: { centsPerHour: 2500, since: today } },
+    { ...base, name: "Trabalho 1", color: "#22c55e", payCycle: "monthly", payDay: 31, rate: { centsPerHour: 2500, since: today } },
     false,
   );
   await saveJob(
-    { ...base, name: "Trabalho 2", color: "#38bdf8", payCycle: "quinzenal", payDay: 15, rate: { centsPerHour: 1750, since: today } },
+    { ...base, name: "Trabalho 2", color: "#38bdf8", payCycle: "biweekly", payDay: 15, rate: { centsPerHour: 1750, since: today } },
     false,
   );
   await notifyChanged();
 }
 
-// ---------- ajustes ----------
+// ---------- adjustments ----------
 
 export interface AdjustmentInput {
   id: number | null;
@@ -272,7 +275,7 @@ export async function saveAdjustment(a: AdjustmentInput): Promise<void> {
   const values = [
     a.jobId,
     a.date,
-    a.kind,
+    ADJUSTMENT_KIND_DB[a.kind],
     a.start === null ? null : formatClock(a.start),
     a.end === null ? null : formatClock(a.end),
     a.minutes,
@@ -297,7 +300,7 @@ export async function deleteAdjustment(id: number): Promise<void> {
   await notifyChanged();
 }
 
-// ---------- calendário do mês ----------
+// ---------- month calendar ----------
 
 export async function saveCalendar(
   jobId: number,
@@ -314,7 +317,7 @@ export async function saveCalendar(
   await notifyChanged();
 }
 
-// ---------- cotação ----------
+// ---------- exchange rate ----------
 
 export interface ExchangeQuote {
   value: number;
@@ -338,7 +341,7 @@ export async function insertQuote(q: ExchangeQuote): Promise<void> {
     q.fetchedAt,
     q.source,
   ]);
-  // Mantém só um histórico curto.
+  // Keeps only a short history.
   await db.execute(
     "DELETE FROM exchange_rate WHERE id NOT IN (SELECT id FROM exchange_rate ORDER BY buscado_em DESC, id DESC LIMIT 200)",
   );

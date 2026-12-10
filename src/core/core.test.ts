@@ -24,7 +24,7 @@ import {
   type ScheduleInterval,
 } from "./index";
 
-// Referência: dezembro de 2026. 1/12 é terça; 7/12 é segunda; 9/12 é quarta.
+// Reference: December 2026. Dec 1 is a Tuesday; Dec 7 is a Monday; Dec 9 is a Wednesday.
 const at = (day: number, h: number, m = 0, month = 12, year = 2026) =>
   new Date(year, month - 1, day, h, m);
 
@@ -37,12 +37,12 @@ let nextId = 1;
 function job(over: Partial<Job> = {}): Job {
   return {
     id: nextId++,
-    name: "Trabalho 1",
+    name: "Job 1",
     color: "#22c55e",
     currency: "USD",
     startDate: "2026-12-01",
     endDate: null,
-    payCycle: "mensal",
+    payCycle: "monthly",
     payDay: 31,
     maxMinutesPerDay: 8 * 60,
     archivedAt: null,
@@ -61,32 +61,32 @@ function day(j: Job, key: string, now: Date, d: CoreData = data([j])) {
   return computeJobDay(j, key, now, indexData(d));
 }
 
-describe("janela de trabalho (Trabalho 1, 9h–18h, máx. 8 h, US$ 25/h)", () => {
+describe("work window (Job 1, 9am–6pm, max 8 h, US$ 25/h)", () => {
   const j = job();
 
-  it("antes do início da janela não conta nada", () => {
+  it("counts nothing before the window starts", () => {
     const r = day(j, "2026-12-09", at(9, 8));
     expect(r.minutes).toBe(0);
     expect(r.cents).toBe(0);
     expect(r.active).toBe(false);
-    expect(computeSnapshot(data([j]), at(9, 8), "dia", "USD", null).status).toBe("fora_do_horario");
+    expect(computeSnapshot(data([j]), at(9, 8), "day", "USD", null).status).toBe("off_hours");
   });
 
-  it("no meio da janela conta o tempo decorrido (12:30 → 3 h 30 min, US$ 87,50)", () => {
+  it("counts the elapsed time in the middle of the window (12:30 → 3 h 30 min, US$ 87.50)", () => {
     const r = day(j, "2026-12-09", at(9, 12, 30));
     expect(r.minutes).toBe(210);
     expect(r.cents).toBe(8750);
     expect(r.active).toBe(true);
-    expect(computeSnapshot(data([j]), at(9, 12, 30), "dia", "USD", null).status).toBe("no_horario");
+    expect(computeSnapshot(data([j]), at(9, 12, 30), "day", "USD", null).status).toBe("working");
   });
 
-  it("conta segundo a segundo", () => {
+  it("counts second by second", () => {
     const r = day(j, "2026-12-09", new Date(2026, 11, 9, 9, 0, 30));
     expect(r.minutes).toBeCloseTo(0.5, 6);
     expect(r.cents).toBeCloseTo(2500 / 120, 6);
   });
 
-  it("para de contar ao bater o máximo de horas, mesmo com a janela aberta", () => {
+  it("stops counting at the max hours, even with the window open", () => {
     const at17 = day(j, "2026-12-09", at(9, 17));
     expect(at17.minutes).toBe(480);
     expect(at17.cents).toBe(20000);
@@ -95,48 +95,48 @@ describe("janela de trabalho (Trabalho 1, 9h–18h, máx. 8 h, US$ 25/h)", () =>
     expect(at1745.cents).toBe(20000);
     expect(at1745.active).toBe(false);
     expect(at1745.reachedTarget).toBe(true);
-    expect(computeSnapshot(data([j]), at(9, 17, 45), "dia", "USD", null).status).toBe("meta_batida");
+    expect(computeSnapshot(data([j]), at(9, 17, 45), "day", "USD", null).status).toBe("target_reached");
   });
 
-  it('"liguei o PC às 21h": o dia aparece completo sem nada ter rodado', () => {
-    const snap = computeSnapshot(data([j]), at(9, 21), "dia", "USD", null);
+  it('"turned the PC on at 9pm": the day shows complete without anything having run', () => {
+    const snap = computeSnapshot(data([j]), at(9, 21), "day", "USD", null);
     expect(snap.totalCents).toBe(20000);
     expect(snap.minutes).toBe(480);
     expect(snap.activeJobs).toHaveLength(0);
   });
 
-  it("fim de semana não conta", () => {
+  it("weekends do not count", () => {
     expect(day(j, "2026-12-12", at(12, 12)).minutes).toBe(0);
   });
 
-  it("dias futuros valem zero", () => {
+  it("future days are worth zero", () => {
     expect(day(j, "2026-12-10", at(9, 12)).minutes).toBe(0);
   });
 });
 
-describe("duas fontes com horários sobrepostos", () => {
-  it("contam juntas e o widget mostra a soma", () => {
-    const t1 = job({ name: "Trabalho 1" });
-    const t2 = job({ name: "Trabalho 2", rates: [{ centsPerHour: 1750, since: "2026-12-01" }], payCycle: "quinzenal", payDay: 15 });
-    const snap = computeSnapshot(data([t1, t2]), at(9, 12, 30), "dia", "USD", null);
+describe("two sources with overlapping schedules", () => {
+  it("count together and the widget shows the sum", () => {
+    const t1 = job({ name: "Job 1" });
+    const t2 = job({ name: "Job 2", rates: [{ centsPerHour: 1750, since: "2026-12-01" }], payCycle: "biweekly", payDay: 15 });
+    const snap = computeSnapshot(data([t1, t2]), at(9, 12, 30), "day", "USD", null);
     expect(snap.totalCents).toBe(8750 + 6125);
     expect(snap.minutes).toBe(420);
-    expect(snap.activeJobs.map((x) => x.name)).toEqual(["Trabalho 1", "Trabalho 2"]);
+    expect(snap.activeJobs.map((x) => x.name)).toEqual(["Job 1", "Job 2"]);
     expect(snap.activeCentsPerMinute).toBeCloseTo((2500 + 1750) / 60, 9);
   });
 
-  it("o cadastro detecta a sobreposição para o aviso", () => {
-    const t1 = job({ name: "Trabalho 1" });
+  it("the form detects the overlap for the warning", () => {
+    const t1 = job({ name: "Job 1" });
     const overlaps = findOverlaps(
       { id: null, schedule: weekdays(MON_FRI, [8, 12]), startDate: "2026-12-01", endDate: null },
       [t1],
     );
     expect(overlaps).toEqual([
-      { jobId: t1.id, jobName: "Trabalho 1", groups: [{ weekdays: [1, 2, 3, 4, 5], ranges: [{ start: 540, end: 720 }] }] },
+      { jobId: t1.id, jobName: "Job 1", groups: [{ weekdays: [1, 2, 3, 4, 5], ranges: [{ start: 540, end: 720 }] }] },
     ]);
   });
 
-  it("sem sobreposição quando as datas não se cruzam ou a outra fonte está arquivada", () => {
+  it("no overlap when the dates do not intersect or the other source is archived", () => {
     const ended = job({ endDate: "2026-11-30", startDate: "2026-01-01" });
     const archived = job({ archivedAt: "2026-12-01T00:00:00Z" });
     const candidate = { id: null, schedule: weekdays(MON_FRI, [9, 18]), startDate: "2026-12-01", endDate: null };
@@ -144,104 +144,104 @@ describe("duas fontes com horários sobrepostos", () => {
   });
 });
 
-describe("data de início meses no passado", () => {
+describe("start date months in the past", () => {
   const j = job({ startDate: "2026-06-01", rates: [{ centsPerHour: 2500, since: "2026-06-01" }] });
   const d = data([j]);
   const now = at(9, 12, 30);
 
-  it("semana (segunda a domingo): seg e ter completos + quarta até agora", () => {
-    expect(periodRange("semana", now)).toEqual({ from: "2026-12-07", to: "2026-12-13" });
-    const snap = computeSnapshot(d, now, "semana", "USD", null);
+  it("week (Monday to Sunday): Mon and Tue in full + Wednesday until now", () => {
+    expect(periodRange("week", now)).toEqual({ from: "2026-12-07", to: "2026-12-13" });
+    const snap = computeSnapshot(d, now, "week", "USD", null);
     expect(snap.minutes).toBe(2 * 480 + 210);
     expect(snap.totalCents).toBe(2 * 20000 + 8750);
   });
 
-  it("mês: 1–4 e 7–8 de dezembro completos + hoje", () => {
-    const snap = computeSnapshot(d, now, "mes", "USD", null);
+  it("month: December 1–4 and 7–8 in full + today", () => {
+    const snap = computeSnapshot(d, now, "month", "USD", null);
     expect(snap.minutes).toBe(6 * 480 + 210);
     expect(snap.totalCents).toBe(6 * 20000 + 8750);
   });
 
-  it("ano: só a partir da data de início (137 dias úteis de 1/6 a 8/12) + hoje", () => {
-    const snap = computeSnapshot(d, now, "ano", "USD", null);
+  it("year: only from the start date (137 workdays from Jun 1 to Dec 8) + today", () => {
+    const snap = computeSnapshot(d, now, "year", "USD", null);
     expect(snap.minutes).toBe(137 * 480 + 210);
     expect(snap.totalCents).toBe(137 * 20000 + 8750);
   });
 
-  it("a semana que cruza a data de início só conta a partir dela", () => {
+  it("a week crossing the start date only counts from it", () => {
     const late = job({ startDate: "2026-12-09" });
-    const snap = computeSnapshot(data([late]), at(10, 21), "semana", "USD", null);
+    const snap = computeSnapshot(data([late]), at(10, 21), "week", "USD", null);
     expect(snap.minutes).toBe(2 * 480);
   });
 });
 
-describe("data de fim", () => {
+describe("end date", () => {
   const j = job({ endDate: "2026-12-04" });
 
-  it("depois da data de fim nada conta, mas o histórico fica", () => {
+  it("nothing counts after the end date, but the history stays", () => {
     const d = data([j]);
     const now = at(9, 12, 30);
     expect(day(j, "2026-12-09", now).minutes).toBe(0);
-    expect(computeSnapshot(d, now, "semana", "USD", null).minutes).toBe(0);
-    expect(computeSnapshot(d, now, "mes", "USD", null).minutes).toBe(4 * 480);
-    expect(computeSnapshot(d, now, "dia", "USD", null).status).toBe("fora_do_horario");
+    expect(computeSnapshot(d, now, "week", "USD", null).minutes).toBe(0);
+    expect(computeSnapshot(d, now, "month", "USD", null).minutes).toBe(4 * 480);
+    expect(computeSnapshot(d, now, "day", "USD", null).status).toBe("off_hours");
   });
 
-  it("o próprio dia de fim conta (inclusivo)", () => {
+  it("the end date itself counts (inclusive)", () => {
     expect(day(j, "2026-12-04", at(4, 21)).minutes).toBe(480);
   });
 
-  it("fonte arquivada sai dos cálculos", () => {
+  it("an archived source leaves the calculations", () => {
     const archived = job({ archivedAt: "2026-12-05T10:00:00Z" });
-    expect(computeSnapshot(data([archived]), at(9, 21), "mes", "USD", null).totalCents).toBe(0);
+    expect(computeSnapshot(data([archived]), at(9, 21), "month", "USD", null).totalCents).toBe(0);
   });
 });
 
-describe("fonte fora do total (planejada)", () => {
-  const t1 = job({ name: "Trabalho 1" });
-  const planned = job({ name: "Freela planejado", active: false, rates: [{ centsPerHour: 4000, since: "2026-12-01" }] });
+describe("source left out of the total (planned)", () => {
+  const t1 = job({ name: "Job 1" });
+  const planned = job({ name: "Planned gig", active: false, rates: [{ centsPerHour: 4000, since: "2026-12-01" }] });
   const d = data([t1, planned]);
   const now = at(9, 12, 30);
 
-  it("não entra na soma, no tempo contado nem nas fontes ativas do widget", () => {
-    const snap = computeSnapshot(d, now, "dia", "USD", null);
+  it("is not in the sum, the counted time or the widget's active sources", () => {
+    const snap = computeSnapshot(d, now, "day", "USD", null);
     expect(snap.totalCents).toBe(8750);
     expect(snap.minutes).toBe(210);
-    expect(snap.activeJobs.map((x) => x.name)).toEqual(["Trabalho 1"]);
-    expect(computeInsights(d, now).map((i) => i.job.name)).toEqual(["Trabalho 1"]);
-    expect(unconfirmedCurrentMonth(d, now).map((x) => x.name)).toEqual(["Trabalho 1"]);
+    expect(snap.activeJobs.map((x) => x.name)).toEqual(["Job 1"]);
+    expect(computeInsights(d, now).map((i) => i.job.name)).toEqual(["Job 1"]);
+    expect(unconfirmedCurrentMonth(d, now).map((x) => x.name)).toEqual(["Job 1"]);
   });
 
-  it("ao ligar, passa a somar como qualquer outra fonte", () => {
+  it("once turned on, it sums like any other source", () => {
     const on = data([t1, { ...planned, active: true }]);
-    expect(computeSnapshot(on, now, "dia", "USD", null).totalCents).toBe(8750 + 3.5 * 4000);
+    expect(computeSnapshot(on, now, "day", "USD", null).totalCents).toBe(8750 + 3.5 * 4000);
   });
 
-  it("o cálculo do dia continua disponível para planejar (projeção)", () => {
+  it("the per-day calculation is still available for planning (projection)", () => {
     expect(monthProjection(planned, now, indexData(d)).cents).toBe(23 * 8 * 4000);
   });
 
-  it("não gera aviso de sobreposição", () => {
+  it("does not trigger an overlap warning", () => {
     const candidate = { id: null, schedule: weekdays(MON_FRI, [9, 18]), startDate: "2026-12-01", endDate: null };
     expect(findOverlaps(candidate, [planned]).map((o) => o.jobName)).toEqual([]);
-    expect(findOverlaps(candidate, [t1]).map((o) => o.jobName)).toEqual(["Trabalho 1"]);
+    expect(findOverlaps(candidate, [t1]).map((o) => o.jobName)).toEqual(["Job 1"]);
   });
 });
 
-describe("calendário de dias úteis", () => {
-  it("mês não confirmado usa os dias da semana do horário", () => {
-    const j = job({ schedule: weekdays([1, 3, 5], [9, 18]) }); // seg, qua, sex
+describe("workday calendar", () => {
+  it("an unconfirmed month uses the schedule's weekdays", () => {
+    const j = job({ schedule: weekdays([1, 3, 5], [9, 18]) }); // Mon, Wed, Fri
     const draft: MonthCalendar = { jobId: j.id, month: "2026-12", workdays: [1, 2, 3], confirmedAt: null };
     const d = data([j], [], [draft]);
     const idx = indexData(d);
-    expect(isWorkday(j, "2026-12-02", idx)).toBe(true); // quarta
-    expect(isWorkday(j, "2026-12-01", idx)).toBe(false); // terça, mesmo marcada no rascunho
-    // 2 (qua), 4 (sex), 7 (seg) completos + 9 (qua) até 12:30
-    expect(computeSnapshot(d, at(9, 12, 30), "mes", "USD", null).minutes).toBe(3 * 480 + 210);
+    expect(isWorkday(j, "2026-12-02", idx)).toBe(true); // Wednesday
+    expect(isWorkday(j, "2026-12-01", idx)).toBe(false); // Tuesday, even though marked in the draft
+    // 2 (Wed), 4 (Fri), 7 (Mon) in full + 9 (Wed) until 12:30
+    expect(computeSnapshot(d, at(9, 12, 30), "month", "USD", null).minutes).toBe(3 * 480 + 210);
     expect(unconfirmedCurrentMonth(d, at(9, 12)).map((x) => x.id)).toEqual([j.id]);
   });
 
-  it("feriado desmarcado em mês confirmado não conta", () => {
+  it("an unmarked holiday in a confirmed month does not count", () => {
     const j = job();
     const all = [1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 28, 29, 30, 31];
     const cal: MonthCalendar = {
@@ -252,13 +252,13 @@ describe("calendário de dias úteis", () => {
     };
     const d = data([j], [], [cal]);
     expect(day(j, "2026-12-08", at(9, 12), d).minutes).toBe(0);
-    expect(computeSnapshot(d, at(9, 12, 30), "mes", "USD", null).minutes).toBe(5 * 480 + 210);
+    expect(computeSnapshot(d, at(9, 12, 30), "month", "USD", null).minutes).toBe(5 * 480 + 210);
     expect(monthProjection(j, at(9, 12), indexData(d)).minutes).toBe(21 * 480);
     expect(unconfirmedCurrentMonth(d, at(9, 12))).toEqual([]);
   });
 });
 
-describe("ajustes", () => {
+describe("adjustments", () => {
   const adj = (jobId: number, date: string, kind: Adjustment["kind"], o: Partial<Adjustment>): Adjustment => ({
     id: nextId++,
     jobId,
@@ -270,7 +270,7 @@ describe("ajustes", () => {
     ...o,
   });
 
-  it("horas extras: intervalo num sábado conta em tempo real; duração conta inteira", () => {
+  it("overtime: an interval on a Saturday counts in real time; a duration counts in full", () => {
     const j = job();
     const d = data([j], [adj(j.id, "2026-12-05", "extra", { start: 600, end: 840 })]);
     expect(day(j, "2026-12-05", at(5, 11), d).minutes).toBe(60);
@@ -280,23 +280,23 @@ describe("ajustes", () => {
     expect(day(j, "2026-12-05", at(5, 0, 1), d2).minutes).toBe(90);
   });
 
-  it("horas extras respeitam o teto diário", () => {
+  it("overtime respects the daily cap", () => {
     const j = job({ maxMinutesPerDay: 600 });
     const d = data([j], [adj(j.id, "2026-12-07", "extra", { start: 18 * 60, end: 20 * 60 })]);
-    expect(day(j, "2026-12-07", at(7, 19), d).minutes).toBe(600); // 9h + 1h = 10 h (teto)
+    expect(day(j, "2026-12-07", at(7, 19), d).minutes).toBe(600); // 9h + 1h = 10 h (cap)
     expect(day(j, "2026-12-07", at(8, 9), d).minutes).toBe(600);
   });
 
-  it('"Preencher dia" conta um dia fora do calendário como dia cheio', () => {
+  it('"Fill day" counts a day outside the calendar as a full day', () => {
     const j = job();
-    const d = data([j], [adj(j.id, "2026-12-05", "preencher_dia", {})]);
+    const d = data([j], [adj(j.id, "2026-12-05", "fill_day", {})]);
     expect(day(j, "2026-12-05", at(5, 8), d).minutes).toBe(480);
     expect(day(j, "2026-12-05", at(5, 8), d).cents).toBe(20000);
   });
 
-  it("remover horas por duração reduz a meta do dia", () => {
+  it("removing hours by duration lowers the day's target", () => {
     const j = job();
-    const d = data([j], [adj(j.id, "2026-12-09", "remover", { minutes: 240 })]);
+    const d = data([j], [adj(j.id, "2026-12-09", "remove", { minutes: 240 })]);
     expect(day(j, "2026-12-09", at(9, 12, 30), d).minutes).toBe(210);
     const late = day(j, "2026-12-09", at(9, 14), d);
     expect(late.minutes).toBe(240);
@@ -304,9 +304,9 @@ describe("ajustes", () => {
     expect(day(j, "2026-12-09", at(9, 21), d).cents).toBe(10000);
   });
 
-  it("remover horas por intervalo tira o trecho da janela", () => {
+  it("removing hours by interval cuts that stretch out of the window", () => {
     const j = job();
-    const d = data([j], [adj(j.id, "2026-12-07", "remover", { start: 13 * 60, end: 18 * 60 })]);
+    const d = data([j], [adj(j.id, "2026-12-07", "remove", { start: 13 * 60, end: 18 * 60 })]);
     expect(day(j, "2026-12-07", at(9, 12), d).minutes).toBe(240);
     const r = day(j, "2026-12-07", at(7, 14), d);
     expect(r.minutes).toBe(240);
@@ -314,8 +314,8 @@ describe("ajustes", () => {
   });
 });
 
-describe("mudança de taxa no meio do mês", () => {
-  it("dias passados mantêm a taxa antiga", () => {
+describe("rate change mid-month", () => {
+  it("past days keep the old rate", () => {
     const j = job({
       rates: [
         { centsPerHour: 3000, since: "2026-12-07" },
@@ -324,60 +324,60 @@ describe("mudança de taxa no meio do mês", () => {
     });
     expect(rateFor(j, "2026-12-04")).toBe(2500);
     expect(rateFor(j, "2026-12-07")).toBe(3000);
-    expect(rateFor(j, "2026-11-01")).toBe(2500); // antes da primeira vigência: primeira taxa
-    const snap = computeSnapshot(data([j]), at(9, 12, 30), "mes", "USD", null);
+    expect(rateFor(j, "2026-11-01")).toBe(2500); // before the first effective date: first rate
+    const snap = computeSnapshot(data([j]), at(9, 12, 30), "month", "USD", null);
     expect(snap.totalCents).toBe(4 * 8 * 2500 + 2 * 8 * 3000 + 3.5 * 3000);
   });
 });
 
-describe("dois intervalos no mesmo dia (9h–12h e 13h–18h)", () => {
+describe("two intervals on the same day (9am–12pm and 1pm–6pm)", () => {
   const j = job({ schedule: weekdays(MON_FRI, [9, 12], [13, 18]) });
 
-  it("o almoço não conta e o widget mostra fora do horário", () => {
+  it("lunch does not count and the widget shows off hours", () => {
     const r = day(j, "2026-12-09", at(9, 12, 30));
     expect(r.minutes).toBe(180);
     expect(r.active).toBe(false);
-    expect(computeSnapshot(data([j]), at(9, 12, 30), "dia", "USD", null).status).toBe("fora_do_horario");
+    expect(computeSnapshot(data([j]), at(9, 12, 30), "day", "USD", null).status).toBe("off_hours");
   });
 
-  it("volta a contar à tarde e fecha em 8 h", () => {
+  it("counts again in the afternoon and closes at 8 h", () => {
     expect(day(j, "2026-12-09", at(9, 14)).minutes).toBe(240);
     expect(day(j, "2026-12-09", at(9, 14)).active).toBe(true);
     expect(day(j, "2026-12-09", at(9, 18)).minutes).toBe(480);
   });
 
-  it("intervalos repetidos na mesma fonte não contam em dobro", () => {
+  it("repeated intervals in the same source do not count twice", () => {
     const dup = job({ schedule: [...weekdays(MON_FRI, [9, 12]), ...weekdays(MON_FRI, [10, 12])] });
     expect(day(dup, "2026-12-09", at(9, 21)).minutes).toBe(180);
   });
 });
 
-describe("conversão USD↔BRL", () => {
-  it("converte nos dois sentidos", () => {
+describe("USD↔BRL conversion", () => {
+  it("converts both ways", () => {
     expect(convertCents(2500, "USD", "BRL", 5.4)).toBe(13500);
     expect(convertCents(13500, "BRL", "USD", 5.4)).toBeCloseTo(2500, 9);
     expect(convertCents(100, "BRL", "BRL", null)).toBe(100);
     expect(convertCents(100, "USD", "BRL", null)).toBeNull();
   });
 
-  it("o widget soma fontes de moedas diferentes na moeda de exibição", () => {
+  it("the widget sums sources in different currencies in the display currency", () => {
     const usd = job();
     const brl = job({ currency: "BRL", rates: [{ centsPerHour: 5000, since: "2026-12-01" }] });
-    const snap = computeSnapshot(data([usd, brl]), at(9, 12, 30), "dia", "BRL", 5.4);
+    const snap = computeSnapshot(data([usd, brl]), at(9, 12, 30), "day", "BRL", 5.4);
     expect(snap.totalCents).toBeCloseTo(8750 * 5.4 + 5000 * 3.5, 6);
     expect(snap.activeCentsPerMinute).toBeCloseTo((2500 * 5.4 + 5000) / 60, 6);
     expect(snap.missingRate).toBe(false);
   });
 
-  it("sem cotação, a fonte em outra moeda fica de fora e o snapshot avisa", () => {
+  it("without an exchange rate, the source in another currency is left out and the snapshot flags it", () => {
     const usd = job();
     const brl = job({ currency: "BRL", rates: [{ centsPerHour: 5000, since: "2026-12-01" }] });
-    const snap = computeSnapshot(data([usd, brl]), at(9, 12, 30), "dia", "BRL", null);
+    const snap = computeSnapshot(data([usd, brl]), at(9, 12, 30), "day", "BRL", null);
     expect(snap.totalCents).toBe(5000 * 3.5);
     expect(snap.missingRate).toBe(true);
   });
 
-  it("a linha de total da tabela soma as fontes na moeda de exibição", () => {
+  it("the table's total row sums the sources in the display currency", () => {
     const usd = job();
     const brl = job({ currency: "BRL", rates: [{ centsPerHour: 5000, since: "2026-12-01" }] });
     const insights = computeInsights(data([usd, brl]), at(9, 12, 30));
@@ -390,7 +390,7 @@ describe("conversão USD↔BRL", () => {
     expect(t.missingRate).toBe(false);
   });
 
-  it("sem cotação, o total deixa de fora a fonte em outra moeda", () => {
+  it("without an exchange rate, the total leaves out the source in another currency", () => {
     const usd = job();
     const brl = job({ currency: "BRL", rates: [{ centsPerHour: 5000, since: "2026-12-01" }] });
     const insights = computeInsights(data([usd, brl]), at(9, 12, 30));
@@ -400,30 +400,30 @@ describe("conversão USD↔BRL", () => {
   });
 });
 
-describe("pagamento, acumulado e projeção", () => {
-  it("datas de pagamento mensal e quinzenal", () => {
+describe("payment, accumulated and projection", () => {
+  it("monthly and biweekly pay dates", () => {
     expect(payDatesInMonth(job({ payDay: 31 }), "2027-02")).toEqual(["2027-02-28"]);
-    expect(payDatesInMonth(job({ payCycle: "quinzenal", payDay: 15 }), "2026-12")).toEqual(["2026-12-15", "2026-12-31"]);
-    expect(payDatesInMonth(job({ payCycle: "quinzenal", payDay: 5 }), "2026-12")).toEqual(["2026-12-05", "2026-12-20"]);
+    expect(payDatesInMonth(job({ payCycle: "biweekly", payDay: 15 }), "2026-12")).toEqual(["2026-12-15", "2026-12-31"]);
+    expect(payDatesInMonth(job({ payCycle: "biweekly", payDay: 5 }), "2026-12")).toEqual(["2026-12-05", "2026-12-20"]);
   });
 
-  it("último e próximo pagamento", () => {
-    const j = job({ payCycle: "quinzenal", payDay: 15 });
+  it("last and next payment", () => {
+    const j = job({ payCycle: "biweekly", payDay: 15 });
     expect(lastPayDateBefore(j, "2026-12-09")).toBe("2026-11-30");
     expect(nextPayDate(j, "2026-12-09")).toBe("2026-12-15");
     expect(nextPayDate(j, "2026-12-15")).toBe("2026-12-15");
     expect(lastPayDateBefore(j, "2026-12-16")).toBe("2026-12-15");
   });
 
-  it("acumulado até o pagamento soma desde o dia seguinte ao último pagamento", () => {
-    const j = job({ startDate: "2026-06-01", payCycle: "quinzenal", payDay: 15 });
+  it("accumulated until payday sums from the day after the last payment", () => {
+    const j = job({ startDate: "2026-06-01", payCycle: "biweekly", payDay: 15 });
     const acc = accumulatedUntilPay(j, at(9, 12, 30), indexData(data([j])));
     expect(acc.from).toBe("2026-12-01");
     expect(acc.nextPayDate).toBe("2026-12-15");
     expect(acc.cents).toBe(6 * 20000 + 8750);
   });
 
-  it("projeção do mês = dias úteis × horas por dia (limitadas ao máximo) × taxa", () => {
+  it("month projection = workdays × hours per day (capped at the max) × rate", () => {
     const j = job();
     expect(monthProjection(j, at(9, 12), indexData(data([j]))).cents).toBe(23 * 8 * 2500);
     const [insight] = computeInsights(data([j]), at(9, 12, 30));
@@ -432,7 +432,7 @@ describe("pagamento, acumulado e projeção", () => {
     expect(insight.today.cents).toBe(8750);
   });
 
-  it("sumJobRange ignora dias antes do início e depois de hoje", () => {
+  it("sumJobRange ignores days before the start and after today", () => {
     const j = job({ startDate: "2026-12-08" });
     expect(sumJobRange(j, { from: "2026-12-01", to: "2026-12-31" }, at(9, 21), indexData(data([j]))).minutes).toBe(960);
   });

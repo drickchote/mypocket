@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissões das janelas do My Pocket",
+  "description": "Permissions for the My Pocket windows",
   "windows": [
     "main",
     "widget"

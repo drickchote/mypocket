@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
 /**
- * Relógio da interface: devolve um `now` que muda a cada `intervalMs` (alinhado ao relógio local)
- * e na virada do dia. Não atualiza enquanto a janela está oculta (economia de CPU).
+ * UI clock: returns a `now` that changes every `intervalMs` (aligned to the local clock)
+ * and at midnight. Does not update while the window is hidden (saves CPU).
  */
 export function useClock(intervalMs: number): Date {
   const [now, setNow] = useState(() => new Date());
@@ -26,7 +26,7 @@ export function useClock(intervalMs: number): Date {
       }, delay);
     };
     schedule();
-    // Ao mudar a frequência, salta para o valor exato imediatamente.
+    // When the frequency changes, jump to the exact value immediately.
     const first = setTimeout(tick, 0);
     document.addEventListener("visibilitychange", tick);
     return () => {
