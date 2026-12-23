@@ -168,6 +168,32 @@ describe("start date months in the past", () => {
     expect(snap.totalCents).toBe(137 * 20000 + 8750);
   });
 
+  it("total: from the start date until now, across years", () => {
+    expect(computeSnapshot(d, now, "total", "USD", null).totalCents).toBe(137 * 20000 + 8750);
+    // January 5, 2027, 12:30: all of 2026 since June + Jan 1 (Fri), Jan 4 (Mon) and today until now.
+    const jan = at(5, 12, 30, 1, 2027);
+    const total = computeSnapshot(d, jan, "total", "USD", null);
+    const year2026 = computeSnapshot(d, at(31, 23, 0), "year", "USD", null);
+    expect(periodRange("total", jan, "2026-06-01")).toEqual({ from: "2026-06-01", to: "2027-01-05" });
+    expect(total.minutes).toBe(year2026.minutes + 2 * 480 + 210);
+    expect(total.totalCents).toBe(year2026.totalCents + 2 * 20000 + 8750);
+  });
+
+  it("total: starts at the earliest counted source and leaves out unchecked ones", () => {
+    const late = job({ startDate: "2026-12-07" });
+    const old = job({ startDate: "2026-01-01", active: false });
+    const snap = computeSnapshot(data([j, late, old]), now, "total", "USD", null);
+    expect(snap.range.from).toBe("2026-06-01");
+    expect(snap.totalCents).toBe(137 * 20000 + 8750 + 2 * 20000 + 8750);
+    expect(computeSnapshot(data([]), now, "total", "USD", null).range).toEqual({ from: "2026-12-09", to: "2026-12-09" });
+  });
+
+  it("total keeps counting in real time with the finished days memoized", () => {
+    const first = computeSnapshot(d, at(9, 10), "total", "USD", null);
+    const later = computeSnapshot(d, at(9, 11), "total", "USD", null);
+    expect(later.totalCents - first.totalCents).toBe(2500);
+  });
+
   it("a week crossing the start date only counts from it", () => {
     const late = job({ startDate: "2026-12-09" });
     const snap = computeSnapshot(data([late]), at(10, 21), "week", "USD", null);

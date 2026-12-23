@@ -30,9 +30,9 @@ export const ptBR = {
     datePlaceholder: "dd/mm/aaaa",
   },
   periods: {
-    label: { day: "Hoje", week: "Semana", month: "Mês", year: "Ano" } as Record<Period, string>,
+    label: { day: "Hoje", week: "Semana", month: "Mês", year: "Ano", total: "Total" } as Record<Period, string>,
     /** Suffix for "… counted …" in the widget and the summary. */
-    suffix: { day: "hoje", week: "na semana", month: "no mês", year: "no ano" } as Record<Period, string>,
+    suffix: { day: "hoje", week: "na semana", month: "no mês", year: "no ano", total: "no total" } as Record<Period, string>,
   },
   status: {
     working: "No horário",

@@ -4,7 +4,8 @@ export type Currency = "USD" | "BRL";
 export type PayCycle = "monthly" | "biweekly";
 /** What a rate's amount pays for: one hour or a whole month (salary). */
 export type RateUnit = "hour" | "month";
-export type Period = "day" | "week" | "month" | "year";
+/** "total" = everything since the first counted source started. */
+export type Period = "day" | "week" | "month" | "year" | "total";
 
 /** Local date in `yyyy-MM-dd` format. */
 export type DateKey = string;

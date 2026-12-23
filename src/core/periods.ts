@@ -6,7 +6,7 @@ import {
   startOfWeek,
   startOfYear,
 } from "date-fns";
-import { computeJobDay, type CoreIndex } from "./day";
+import { computeJobDay, computeJobFullDay, type CoreIndex } from "./day";
 import { eachDay, maxKey, minKey, toDateKey } from "./time";
 import type { DateKey, Job, Period } from "./types";
 
@@ -15,8 +15,11 @@ export interface DateRange {
   to: DateKey;
 }
 
-/** Date range of the calendar period containing `now`. Week = Monday to Sunday. */
-export function periodRange(period: Period, now: Date): DateRange {
+/**
+ * Date range of the calendar period containing `now`. Week = Monday to Sunday.
+ * "total" goes from `firstDay` (the earliest start among the sources) to today.
+ */
+export function periodRange(period: Period, now: Date, firstDay?: DateKey): DateRange {
   switch (period) {
     case "day":
       return { from: toDateKey(now), to: toDateKey(now) };
@@ -29,6 +32,10 @@ export function periodRange(period: Period, now: Date): DateRange {
       return { from: toDateKey(startOfMonth(now)), to: toDateKey(endOfMonth(now)) };
     case "year":
       return { from: toDateKey(startOfYear(now)), to: toDateKey(endOfYear(now)) };
+    case "total": {
+      const today = toDateKey(now);
+      return { from: firstDay && firstDay < today ? firstDay : today, to: today };
+    }
   }
 }
 
@@ -54,8 +61,9 @@ export function sumJobRange(
   let minutes = 0;
   let cents = 0;
   if (job.archivedAt || from > to) return { minutes, cents };
+  const today = toDateKey(now);
   for (const day of eachDay(from, to)) {
-    const r = computeJobDay(job, day, now, index);
+    const r = day < today ? computeJobFullDay(job, day, index) : computeJobDay(job, day, now, index);
     minutes += r.minutes;
     cents += r.cents;
   }

@@ -18,6 +18,8 @@ export interface CoreIndex {
   calendars: Map<string, MonthCalendar>;
   /** Memo of `monthPlannedMinutes` (read once per day of the period, every second). */
   plannedMinutes: WeakMap<Job, Map<MonthKey, number>>;
+  /** Memo of `computeJobFullDay`: a finished day no longer depends on the clock. */
+  fullDays: WeakMap<Job, Map<DateKey, DayResult>>;
 }
 
 const indexCache = new WeakMap<CoreData, CoreIndex>();
@@ -35,7 +37,7 @@ export function indexData(data: CoreData): CoreIndex {
   }
   const calendars = new Map<string, MonthCalendar>();
   for (const c of data.calendars) calendars.set(`${c.jobId}:${c.month}`, c);
-  const index: CoreIndex = { data, adjustments, calendars, plannedMinutes: new WeakMap() };
+  const index: CoreIndex = { data, adjustments, calendars, plannedMinutes: new WeakMap(), fullDays: new WeakMap() };
   indexCache.set(data, index);
   return index;
 }
@@ -210,6 +212,13 @@ export function computeJobDay(job: Job, day: DateKey, now: Date, index: CoreInde
 
 /** Value of the full day (as if the day had already ended). */
 export function computeJobFullDay(job: Job, day: DateKey, index: CoreIndex): DayResult {
-  // "end of day" instead of "now": look from the following midnight.
-  return computeJobDay(job, day, parseDateKey(addDaysKey(day, 1)), index);
+  let days = index.fullDays.get(job);
+  if (!days) index.fullDays.set(job, (days = new Map()));
+  let result = days.get(day);
+  if (!result) {
+    // "end of day" instead of "now": look from the following midnight.
+    result = computeJobDay(job, day, parseDateKey(addDaysKey(day, 1)), index);
+    days.set(day, result);
+  }
+  return result;
 }

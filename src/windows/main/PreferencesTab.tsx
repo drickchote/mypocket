@@ -9,7 +9,7 @@ import { saveSettings, type FrequencyMode, type Settings, type WidgetPosition } 
 import { LANGUAGES, type Language } from "@/i18n/language";
 import { useI18n } from "@/i18n/useI18n";
 
-const PERIODS: Period[] = ["day", "week", "month", "year"];
+const PERIODS: Period[] = ["day", "week", "month", "year", "total"];
 const FREQUENCIES: FrequencyMode[] = ["realtime", "minutes", "hours", "days"];
 const POSITIONS: WidgetPosition[] = ["remember", "top_right", "top_left", "bottom_right", "bottom_left"];
 

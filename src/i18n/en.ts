@@ -24,8 +24,8 @@ export const en: Messages = {
     datePlaceholder: "mm/dd/yyyy",
   },
   periods: {
-    label: { day: "Today", week: "Week", month: "Month", year: "Year" },
-    suffix: { day: "today", week: "this week", month: "this month", year: "this year" },
+    label: { day: "Today", week: "Week", month: "Month", year: "Year", total: "Total" },
+    suffix: { day: "today", week: "this week", month: "this month", year: "this year", total: "in total" },
   },
   status: {
     working: "Working",

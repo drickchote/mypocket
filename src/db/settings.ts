@@ -5,7 +5,7 @@ import { fromDb, getDb, notifyChanged, type DbValues } from "./database";
 export type FrequencyMode = "realtime" | "minutes" | "hours" | "days";
 export type WidgetPosition = "remember" | "top_right" | "top_left" | "bottom_right" | "bottom_left";
 
-const PERIOD_DB: DbValues<Period> = { day: "dia", week: "semana", month: "mes", year: "ano" };
+const PERIOD_DB: DbValues<Period> = { day: "dia", week: "semana", month: "mes", year: "ano", total: "total" };
 const FREQUENCY_DB: DbValues<FrequencyMode> = {
   realtime: "tempo_real",
   minutes: "minutos",

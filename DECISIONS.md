@@ -126,3 +126,8 @@ Decisions made where `docs/plan.md` was not explicit. Each one with its reason.
     planned hours, so overtime adds to the salary and removed hours reduce it; a source that starts
     or ends mid-month earns a proportional part. The unit belongs to the rate, not to the source, so
     the history can mix both.
+35. **"Total" widget period** (`settings.periodo_widget = 'total'`, no migration: the column has no
+    `CHECK`): sums everything each counted source earned from its start date until now. The range
+    starts at the earliest start among the counted sources; archived or unchecked sources stay out,
+    as in the other periods. Finished days are memoized in the data index (they no longer depend on
+    the clock), so the widget does not walk years of days every second.

@@ -55,7 +55,9 @@ export function computeSnapshot(
   usdBrl: number | null,
 ): Snapshot {
   const index = indexData(data);
-  const range = periodRange(period, now);
+  const counted = countedJobs(data);
+  const firstDay = counted.reduce<string | undefined>((min, j) => (!min || j.startDate < min ? j.startDate : min), undefined);
+  const range = periodRange(period, now, firstDay);
   const today = toDateKey(now);
   let totalCents = 0;
   let minutes = 0;
@@ -65,7 +67,7 @@ export function computeSnapshot(
   const jobs: SnapshotJob[] = [];
   let anyReached = false;
 
-  for (const job of countedJobs(data)) {
+  for (const job of counted) {
     const day = computeJobDay(job, today, now, index);
     const total = sumJobRange(job, range, now, index);
     const display = convertCents(total.cents, job.currency, currency, usdBrl);

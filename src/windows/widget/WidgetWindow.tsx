@@ -34,7 +34,7 @@ const STATUS_CLASS: Record<WidgetStatus, string> = {
   off_hours: "bg-muted text-muted-foreground",
 };
 
-const PERIODS: Period[] = ["day", "week", "month", "year"];
+const PERIODS: Period[] = ["day", "week", "month", "year", "total"];
 
 const DRAG_THRESHOLD = 4;
 
