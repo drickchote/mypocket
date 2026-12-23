@@ -1,6 +1,6 @@
 import { addMonths } from "date-fns";
 import { computeJobFullDay, type CoreIndex } from "./day";
-import { sumJobRange, type RangeTotal } from "./periods";
+import type { RangeTotal } from "./periods";
 import {
   addDaysKey,
   daysInMonthKey,
@@ -9,7 +9,6 @@ import {
   minKey,
   monthDays,
   parseMonthKey,
-  toDateKey,
   toMonthKey,
 } from "./time";
 import type { DateKey, Job, MonthKey } from "./types";
@@ -51,20 +50,6 @@ export function nextPayDate(job: Job, today: DateKey): DateKey {
     if (dates.length) return dates[0];
   }
   return addDaysKey(today, 31);
-}
-
-export interface Accumulated extends RangeTotal {
-  /** First day summed (the day after the last payment, or the source's start). */
-  from: DateKey;
-  nextPayDate: DateKey;
-}
-
-/** Accumulated from the last payment until now. */
-export function accumulatedUntilPay(job: Job, now: Date, index: CoreIndex): Accumulated {
-  const today = toDateKey(now);
-  const from = maxKey(addDaysKey(lastPayDateBefore(job, today), 1), job.startDate);
-  const total = sumJobRange(job, { from, to: today }, now, index);
-  return { ...total, from, nextPayDate: nextPayDate(job, today) };
 }
 
 /** Projection for the month of `now`: sum of the full-day value of each day of the month. */

@@ -113,3 +113,7 @@ Decisions made where `docs/plan.md` was not explicit. Each one with its reason.
     tray menu is Rust's: the main window sends the translated labels with the `set_tray_labels`
     command (it starts in Portuguese until the main window loads). Example sources are created with
     names in the current language. User data (source names) is never translated.
+33. **No "until payday" column**: the summary table no longer shows the amount accumulated since
+    the last payment (item 9 of the plan). Payment usually happens in the following month, and each
+    company has its own rules, so a sum based only on the pay day and cycle was misleading. The
+    source's pay cycle and day are still stored and shown on its card.

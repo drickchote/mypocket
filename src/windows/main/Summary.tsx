@@ -6,7 +6,6 @@ import type { CoreData, Currency } from "@/core/types";
 import type { ExchangeQuote } from "@/db/repo";
 import {
   centsToUnits,
-  formatDate,
   formatDateTime,
   formatDuration,
   formatMoney,
@@ -84,7 +83,6 @@ export function Summary({
                 <th className="px-2 py-1.5 text-left font-medium">{t.common.source}</th>
                 <th className="px-2 py-1.5 text-right font-medium">{t.summary.columns.minute}</th>
                 <th className="px-2 py-1.5 text-right font-medium">{t.summary.columns.day}</th>
-                <th className="px-2 py-1.5 text-right font-medium">{t.summary.columns.untilPayday}</th>
                 <th className="px-2 py-1.5 text-right font-medium">{t.summary.columns.projection}</th>
               </tr>
             </thead>
@@ -97,12 +95,6 @@ export function Summary({
                   </td>
                   <td className="px-2 py-1.5 text-right">{money(i.centsPerMinute, i.job.currency, currency, usdBrl)}</td>
                   <td className="px-2 py-1.5 text-right">{money(i.dayCents, i.job.currency, currency, usdBrl)}</td>
-                  <td className="px-2 py-1.5 text-right" title={t.summary.sinceTitle(formatDate(i.accumulated.from))}>
-                    <span className="text-money">{money(i.accumulated.cents, i.job.currency, currency, usdBrl)}</span>
-                    <span className="block text-[10px] text-muted-foreground">
-                      {t.summary.pays(formatDate(i.accumulated.nextPayDate, "dayMonth"))}
-                    </span>
-                  </td>
                   <td className="px-2 py-1.5 text-right">{money(i.projection.cents, i.job.currency, currency, usdBrl)}</td>
                 </tr>
               ))}
@@ -113,7 +105,6 @@ export function Summary({
                   <td className="px-2 py-1.5">{t.summary.total}</td>
                   <td className="px-2 py-1.5 text-right">{formatMoney(totals.centsPerMinute, currency)}</td>
                   <td className="px-2 py-1.5 text-right">{formatMoney(totals.dayCents, currency)}</td>
-                  <td className="px-2 py-1.5 text-right text-money">{formatMoney(totals.accumulatedCents, currency)}</td>
                   <td className="px-2 py-1.5 text-right">{formatMoney(totals.projectionCents, currency)}</td>
                 </tr>
               </tfoot>

@@ -1,6 +1,6 @@
 import { convertCents } from "./currency";
 import { computeJobDay, fullDayMinutes, indexData, scheduleWeekdays } from "./day";
-import { accumulatedUntilPay, monthProjection, type Accumulated } from "./pay";
+import { monthProjection } from "./pay";
 import { periodRange, sumJobRange, type DateRange, type RangeTotal } from "./periods";
 import { monthDays, toDateKey, toMonthKey } from "./time";
 import type { CoreData, Currency, Job, Period } from "./types";
@@ -120,11 +120,10 @@ export interface JobInsight {
   dayCents: number;
   today: RangeTotal;
   activeNow: boolean;
-  accumulated: Accumulated;
   projection: RangeTotal;
 }
 
-/** Main-window insights: minute, hour, day, today, accumulated until payday and month projection. */
+/** Main-window insights: minute, hour, day, today and month projection. */
 export function computeInsights(data: CoreData, now: Date): JobInsight[] {
   const index = indexData(data);
   const today = toDateKey(now);
@@ -137,7 +136,6 @@ export function computeInsights(data: CoreData, now: Date): JobInsight[] {
       dayCents: (day.centsPerHour * fullDayMinutes(job)) / 60,
       today: { minutes: day.minutes, cents: day.cents },
       activeNow: day.active,
-      accumulated: accumulatedUntilPay(job, now, index),
       projection: monthProjection(job, now, index),
     };
   });
@@ -147,7 +145,6 @@ export interface InsightTotals {
   /** Sums in the display currency. */
   centsPerMinute: number;
   dayCents: number;
-  accumulatedCents: number;
   projectionCents: number;
   /** Some source was left out for lack of an exchange rate. */
   missingRate: boolean;
@@ -158,7 +155,6 @@ export function sumInsights(insights: JobInsight[], to: Currency, usdBrl: number
   const totals: InsightTotals = {
     centsPerMinute: 0,
     dayCents: 0,
-    accumulatedCents: 0,
     projectionCents: 0,
     missingRate: false,
   };
@@ -171,7 +167,6 @@ export function sumInsights(insights: JobInsight[], to: Currency, usdBrl: number
     }
     totals.centsPerMinute += perMinute;
     totals.dayCents += convertCents(i.dayCents, from, to, usdBrl) ?? 0;
-    totals.accumulatedCents += convertCents(i.accumulated.cents, from, to, usdBrl) ?? 0;
     totals.projectionCents += convertCents(i.projection.cents, from, to, usdBrl) ?? 0;
   }
   return totals;

@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  accumulatedUntilPay,
   computeInsights,
   computeJobDay,
   computeSnapshot,
@@ -385,7 +384,6 @@ describe("USD↔BRL conversion", () => {
     const t = sumInsights(insights, "BRL", 5.4);
     expect(t.centsPerMinute).toBeCloseTo(a.centsPerMinute * 5.4 + b.centsPerMinute, 6);
     expect(t.dayCents).toBeCloseTo(a.dayCents * 5.4 + b.dayCents, 6);
-    expect(t.accumulatedCents).toBeCloseTo(a.accumulated.cents * 5.4 + b.accumulated.cents, 6);
     expect(t.projectionCents).toBeCloseTo(a.projection.cents * 5.4 + b.projection.cents, 6);
     expect(t.missingRate).toBe(false);
   });
@@ -400,7 +398,7 @@ describe("USD↔BRL conversion", () => {
   });
 });
 
-describe("payment, accumulated and projection", () => {
+describe("payment and projection", () => {
   it("monthly and biweekly pay dates", () => {
     expect(payDatesInMonth(job({ payDay: 31 }), "2027-02")).toEqual(["2027-02-28"]);
     expect(payDatesInMonth(job({ payCycle: "biweekly", payDay: 15 }), "2026-12")).toEqual(["2026-12-15", "2026-12-31"]);
@@ -413,14 +411,6 @@ describe("payment, accumulated and projection", () => {
     expect(nextPayDate(j, "2026-12-09")).toBe("2026-12-15");
     expect(nextPayDate(j, "2026-12-15")).toBe("2026-12-15");
     expect(lastPayDateBefore(j, "2026-12-16")).toBe("2026-12-15");
-  });
-
-  it("accumulated until payday sums from the day after the last payment", () => {
-    const j = job({ startDate: "2026-06-01", payCycle: "biweekly", payDay: 15 });
-    const acc = accumulatedUntilPay(j, at(9, 12, 30), indexData(data([j])));
-    expect(acc.from).toBe("2026-12-01");
-    expect(acc.nextPayDate).toBe("2026-12-15");
-    expect(acc.cents).toBe(6 * 20000 + 8750);
   });
 
   it("month projection = workdays × hours per day (capped at the max) × rate", () => {
