@@ -9,11 +9,14 @@ import type {
   MonthCalendar,
   MonthKey,
   PayCycle,
+  RateEntry,
+  RateUnit,
   ScheduleInterval,
 } from "@/core/types";
 import { fromDb, getDb, notifyChanged, nowIso, type DbValues } from "./database";
 
 const PAY_CYCLE_DB: DbValues<PayCycle> = { monthly: "mensal", biweekly: "quinzenal" };
+const RATE_UNIT_DB: DbValues<RateUnit> = { hour: "hora", month: "mes" };
 const ADJUSTMENT_KIND_DB: DbValues<AdjustmentKind> = { extra: "extra", fill_day: "preencher_dia", remove: "remover" };
 
 // ---------- reading ----------
@@ -33,7 +36,9 @@ interface JobRow {
 }
 interface RateRow {
   job_id: number;
+  /** Amount per `unidade` (the column name predates monthly salaries). */
   taxa_hora_centavos: number;
+  unidade: string;
   vigente_desde: string;
 }
 interface ScheduleRow {
@@ -93,7 +98,11 @@ export async function loadCoreData(): Promise<CoreData> {
         active: r.ativo !== 0,
         rates: rates
           .filter((x) => x.job_id === r.id)
-          .map((x) => ({ centsPerHour: x.taxa_hora_centavos, since: x.vigente_desde })),
+          .map((x) => ({
+            cents: x.taxa_hora_centavos,
+            unit: fromDb(RATE_UNIT_DB, x.unidade, "hour"),
+            since: x.vigente_desde,
+          })),
         schedule: schedules
           .filter((x) => x.job_id === r.id)
           .map((x) => ({
@@ -139,7 +148,7 @@ export interface JobInput {
   maxMinutesPerDay: number;
   schedule: ScheduleInterval[];
   /** Rate to store and the date from which it applies. */
-  rate: { centsPerHour: number; since: DateKey };
+  rate: RateEntry;
   /** New rate: deletes rates effective later (the new one applies from `since` onwards). */
   replaceLaterRates?: boolean;
 }
@@ -155,12 +164,13 @@ async function replaceSchedule(jobId: number, schedule: ScheduleInterval[]) {
   }
 }
 
-async function upsertRate(jobId: number, centsPerHour: number, since: DateKey) {
+async function upsertRate(jobId: number, rate: RateEntry) {
   const db = await getDb();
   await db.execute(
-    `INSERT INTO job_rate (job_id, taxa_hora_centavos, vigente_desde) VALUES ($1, $2, $3)
-     ON CONFLICT (job_id, vigente_desde) DO UPDATE SET taxa_hora_centavos = excluded.taxa_hora_centavos`,
-    [jobId, centsPerHour, since],
+    `INSERT INTO job_rate (job_id, taxa_hora_centavos, unidade, vigente_desde) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (job_id, vigente_desde) DO UPDATE SET
+       taxa_hora_centavos = excluded.taxa_hora_centavos, unidade = excluded.unidade`,
+    [jobId, rate.cents, RATE_UNIT_DB[rate.unit], rate.since],
   );
 }
 
@@ -196,7 +206,7 @@ export async function saveJob(input: JobInput, notify = true): Promise<number> {
   if (input.replaceLaterRates) {
     await db.execute("DELETE FROM job_rate WHERE job_id = $1 AND vigente_desde > $2", [id, input.rate.since]);
   }
-  await upsertRate(id, input.rate.centsPerHour, input.rate.since);
+  await upsertRate(id, input.rate);
   if (notify) await notifyChanged();
   return id;
 }
@@ -248,11 +258,11 @@ export async function createExampleJobs(now: Date, names: [string, string]): Pro
     schedule,
   };
   await saveJob(
-    { ...base, name: names[0], color: "#22c55e", payCycle: "monthly", payDay: 31, rate: { centsPerHour: 2500, since: today } },
+    { ...base, name: names[0], color: "#22c55e", payCycle: "monthly", payDay: 31, rate: { cents: 2500, unit: "hour", since: today } },
     false,
   );
   await saveJob(
-    { ...base, name: names[1], color: "#38bdf8", payCycle: "biweekly", payDay: 15, rate: { centsPerHour: 1750, since: today } },
+    { ...base, name: names[1], color: "#38bdf8", payCycle: "biweekly", payDay: 15, rate: { cents: 1750, unit: "hour", since: today } },
     false,
   );
   await notifyChanged();

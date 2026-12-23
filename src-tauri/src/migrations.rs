@@ -102,5 +102,12 @@ INSERT INTO settings (id) VALUES (1);
 UPDATE settings SET idioma = 'pt-BR' WHERE EXISTS (SELECT 1 FROM job);",
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 4,
+            description: "monthly salary",
+            // What `taxa_hora_centavos` pays for: an hour (every rate until now) or a month.
+            sql: "ALTER TABLE job_rate ADD COLUMN unidade TEXT NOT NULL DEFAULT 'hora' CHECK (unidade IN ('hora', 'mes'));",
+            kind: MigrationKind::Up,
+        },
     ]
 }

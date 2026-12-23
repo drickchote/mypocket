@@ -15,10 +15,10 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { rateFor, scheduleRangesFor, scheduleWeekdays } from "@/core/day";
+import { indexData, monthPlannedMinutes, rateEntryFor, rateFor, scheduleRangesFor, scheduleWeekdays } from "@/core/day";
 import { findOverlaps, type Overlap } from "@/core/overlap";
-import { formatClock, isValidDateKey, parseClock, toDateKey } from "@/core/time";
-import type { CoreData, Currency, Job, PayCycle, ScheduleInterval } from "@/core/types";
+import { formatClock, isValidDateKey, monthOf, parseClock, toDateKey } from "@/core/time";
+import type { CoreData, Currency, Job, PayCycle, RateUnit, ScheduleInterval } from "@/core/types";
 import { deleteRate, saveJob, type JobInput } from "@/db/repo";
 import { messages } from "@/i18n/language";
 import { useI18n } from "@/i18n/useI18n";
@@ -26,6 +26,7 @@ import {
   centsToInput,
   decimalSeparator,
   formatDate,
+  formatDuration,
   formatMoney,
   overlapMessage,
   parseMoneyInput,
@@ -39,6 +40,7 @@ interface FormState {
   name: string;
   color: string;
   currency: Currency;
+  rateUnit: RateUnit;
   rate: string;
   rateSince: string;
   startDate: string;
@@ -50,6 +52,9 @@ interface FormState {
   intervals: { start: string; end: string }[];
 }
 
+/** Example amounts (cents) for the placeholder and the error message. */
+const RATE_EXAMPLE: Record<RateUnit, number> = { hour: 2500, month: 500000 };
+
 type Errors = Partial<Record<keyof FormState | "schedule", string>>;
 
 function initialState(job: Job | null, today: string, usedColors: string[]): FormState {
@@ -58,6 +63,7 @@ function initialState(job: Job | null, today: string, usedColors: string[]): For
       name: "",
       color: JOB_COLORS.find((c) => !usedColors.includes(c)) ?? JOB_COLORS[0],
       currency: "USD",
+      rateUnit: "hour",
       rate: "",
       rateSince: today,
       startDate: today,
@@ -70,12 +76,14 @@ function initialState(job: Job | null, today: string, usedColors: string[]): For
     };
   }
   const weekdays = scheduleWeekdays(job);
+  const rate = rateEntryFor(job, today);
   const ranges = weekdays.length ? scheduleRangesFor(job, weekdays[0]) : [];
   return {
     name: job.name,
     color: job.color,
     currency: job.currency,
-    rate: centsToInput(rateFor(job, today)),
+    rateUnit: rate?.unit ?? "hour",
+    rate: centsToInput(rate?.cents ?? 0),
     rateSince: today,
     startDate: job.startDate,
     endDate: job.endDate ?? "",
@@ -89,12 +97,61 @@ function initialState(job: Job | null, today: string, usedColors: string[]): For
   };
 }
 
+function parseMaxHours(text: string): number | null {
+  const hours = Number(text.replace(",", "."));
+  return hours > 0 && hours <= 24 ? hours : null;
+}
+
+/** The marked weekdays × the typed intervals. Null if some interval is invalid. */
+function parseSchedule(s: FormState): ScheduleInterval[] | null {
+  const schedule: ScheduleInterval[] = [];
+  for (const iv of s.intervals) {
+    const start = parseClock(iv.start);
+    const end = parseClock(iv.end);
+    if (start === null || end === null || end <= start) return null;
+    for (const weekday of s.weekdays) schedule.push({ weekday, start, end });
+  }
+  return schedule;
+}
+
+/** What a monthly salary is worth per hour and minute this month, with the values typed so far. */
+function monthlyPreview(s: FormState, job: Job | null, data: CoreData, today: string): string | null {
+  const cents = parseMoneyInput(s.rate);
+  const maxHours = parseMaxHours(s.maxHours);
+  const schedule = parseSchedule(s);
+  if (s.rateUnit !== "month" || cents === null || maxHours === null || !schedule) return null;
+  const draft: Job = {
+    id: job?.id ?? -1, // keeps the source's confirmed calendar
+    name: s.name,
+    color: s.color,
+    currency: s.currency,
+    startDate: today,
+    endDate: null,
+    payCycle: s.payCycle,
+    payDay: 1,
+    maxMinutesPerDay: Math.round(maxHours * 60),
+    archivedAt: null,
+    active: true,
+    rates: [{ cents, unit: "month", since: today }],
+    schedule,
+  };
+  const index = indexData(data);
+  const minutes = monthPlannedMinutes(draft, monthOf(today), index);
+  if (minutes === 0) return null;
+  const perHour = rateFor(draft, today, index);
+  return messages().jobForm.monthlyPreview(
+    formatMoney(perHour, s.currency),
+    formatMoney(perHour / 60, s.currency),
+    formatDuration(minutes),
+  );
+}
+
 function validate(s: FormState): { errors: Errors; input?: Omit<JobInput, "id" | "rate"> & { cents: number } } {
   const t = messages();
   const errors: Errors = {};
   if (!s.name.trim()) errors.name = t.jobForm.nameRequired;
   const cents = parseMoneyInput(s.rate);
-  if (cents === null) errors.rate = t.jobForm.rateFormat(centsToInput(2500));
+  if (cents === null) errors.rate = t.jobForm.rateFormat(centsToInput(RATE_EXAMPLE[s.rateUnit]));
   if (!isValidDateKey(s.startDate)) errors.startDate = t.common.invalidDate;
   if (s.endDate && !isValidDateKey(s.endDate)) errors.endDate = t.common.invalidDate;
   else if (s.endDate && s.endDate < s.startDate) errors.endDate = t.jobForm.endBeforeStart;
@@ -102,21 +159,13 @@ function validate(s: FormState): { errors: Errors; input?: Omit<JobInput, "id" |
   const payDay = Number(s.payDay);
   const maxDay = s.payCycle === "biweekly" ? 15 : 31;
   if (!Number.isInteger(payDay) || payDay < 1 || payDay > maxDay) errors.payDay = t.jobForm.between(1, maxDay);
-  const maxHours = Number(s.maxHours.replace(",", "."));
-  if (!(maxHours > 0 && maxHours <= 24)) errors.maxHours = t.jobForm.maxHoursRange;
+  const maxHours = parseMaxHours(s.maxHours);
+  if (maxHours === null) errors.maxHours = t.jobForm.maxHoursRange;
 
-  const schedule: ScheduleInterval[] = [];
-  if (!s.weekdays.length) errors.schedule = t.jobForm.pickWeekday;
+  const schedule = parseSchedule(s);
+  if (!schedule) errors.schedule = t.jobForm.intervalOrder;
+  else if (!s.weekdays.length) errors.schedule = t.jobForm.pickWeekday;
   else if (!s.intervals.length) errors.schedule = t.jobForm.addInterval;
-  for (const iv of s.intervals) {
-    const start = parseClock(iv.start);
-    const end = parseClock(iv.end);
-    if (start === null || end === null || end <= start) {
-      errors.schedule = t.jobForm.intervalOrder;
-      break;
-    }
-    for (const weekday of s.weekdays) schedule.push({ weekday, start, end });
-  }
   if (Object.keys(errors).length) return { errors };
   return {
     errors,
@@ -128,8 +177,8 @@ function validate(s: FormState): { errors: Errors; input?: Omit<JobInput, "id" |
       endDate: s.endDate || null,
       payCycle: s.payCycle,
       payDay,
-      maxMinutesPerDay: Math.round(maxHours * 60),
-      schedule,
+      maxMinutesPerDay: Math.round(maxHours! * 60),
+      schedule: schedule!,
       cents: cents!,
     },
   };
@@ -158,9 +207,10 @@ export function JobForm({
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setS((prev) => ({ ...prev, [key]: value }));
 
-  const currentRate = job ? rateFor(job, today) : null;
+  const currentRate = job ? rateEntryFor(job, today) : null;
   const typedRate = parseMoneyInput(s.rate);
-  const rateChanged = job !== null && typedRate !== null && typedRate !== currentRate;
+  const rateChanged =
+    job !== null && typedRate !== null && (typedRate !== currentRate?.cents || s.rateUnit !== currentRate.unit);
   const sortedRates = useMemo(
     () => (job ? [...job.rates].sort((a, b) => (a.since < b.since ? 1 : -1)) : []),
     [job],
@@ -179,7 +229,7 @@ export function JobForm({
       await saveJob({
         ...rest,
         id: job?.id ?? null,
-        rate: { centsPerHour: cents, since },
+        rate: { cents, unit: s.rateUnit, since },
         replaceLaterRates: rateChanged,
       });
       toast.success(job ? t.jobForm.updated : t.jobForm.created);
@@ -202,6 +252,15 @@ export function JobForm({
     // A source left out of the total is not counted alongside the others: no warning.
     if (found.length && (job?.active ?? true)) setOverlaps(found);
     else void persist();
+  }
+
+  /** An hourly amount makes no sense as a salary (and vice versa): when editing, the field restarts. */
+  function changeRateUnit(unit: RateUnit) {
+    setS((prev) => ({
+      ...prev,
+      rateUnit: unit,
+      rate: !currentRate ? prev.rate : unit === currentRate.unit ? centsToInput(currentRate.cents) : "",
+    }));
   }
 
   function toggleWeekday(wd: number) {
@@ -264,16 +323,33 @@ export function JobForm({
             </SelectContent>
           </Select>
         </Field>
-        <Field label={t.jobForm.rate} htmlFor="job-rate" error={errors.rate}>
-          <Input
-            id="job-rate"
-            inputMode="decimal"
-            value={s.rate}
-            placeholder={centsToInput(2500)}
-            onChange={(e) => set("rate", e.target.value)}
-          />
+        <Field label={t.jobForm.rateUnit}>
+          <Select value={s.rateUnit} onValueChange={(v) => changeRateUnit(v as RateUnit)}>
+            <SelectTrigger className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="hour">{t.jobForm.rateUnits.hour}</SelectItem>
+              <SelectItem value="month">{t.jobForm.rateUnits.month}</SelectItem>
+            </SelectContent>
+          </Select>
         </Field>
       </div>
+
+      <Field
+        label={t.jobForm.rate[s.rateUnit]}
+        htmlFor="job-rate"
+        error={errors.rate}
+        hint={s.rateUnit === "month" ? (monthlyPreview(s, job, data, today) ?? t.jobForm.monthlyHint) : undefined}
+      >
+        <Input
+          id="job-rate"
+          inputMode="decimal"
+          value={s.rate}
+          placeholder={centsToInput(RATE_EXAMPLE[s.rateUnit])}
+          onChange={(e) => set("rate", e.target.value)}
+        />
+      </Field>
 
       {rateChanged && (
         <Field
@@ -412,7 +488,7 @@ export function JobForm({
           <ul className="flex flex-col divide-y divide-border rounded-lg border">
             {sortedRates.map((r) => (
               <li key={r.since} className="flex items-center justify-between px-3 py-1.5 text-sm">
-                <span className="tabular">{formatMoney(r.centsPerHour, job.currency)}/h</span>
+                <span className="tabular">{t.common.per[r.unit](formatMoney(r.cents, job.currency))}</span>
                 <span className="text-xs text-muted-foreground">{t.common.since(formatDate(r.since))}</span>
                 <Button
                   variant="ghost"

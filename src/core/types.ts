@@ -2,6 +2,8 @@
 
 export type Currency = "USD" | "BRL";
 export type PayCycle = "monthly" | "biweekly";
+/** What a rate's amount pays for: one hour or a whole month (salary). */
+export type RateUnit = "hour" | "month";
 export type Period = "day" | "week" | "month" | "year";
 
 /** Local date in `yyyy-MM-dd` format. */
@@ -18,8 +20,9 @@ export interface ScheduleInterval {
 }
 
 export interface RateEntry {
-  /** Hourly rate in whole cents, in the source's currency. */
-  centsPerHour: number;
+  /** Amount in whole cents per `unit`, in the source's currency. */
+  cents: number;
+  unit: RateUnit;
   /** First day the rate applies. */
   since: DateKey;
 }

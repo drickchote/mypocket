@@ -117,3 +117,12 @@ Decisions made where `docs/plan.md` was not explicit. Each one with its reason.
     the last payment (item 9 of the plan). Payment usually happens in the following month, and each
     company has its own rules, so a sum based only on the pay day and cycle was misleading. The
     source's pay cycle and day are still stored and shown on its card.
+34. **Monthly salary** (`job_rate.unidade`, migration 4: `hora` or `mes`): each rate is registered per
+    hour or per month, and the amount stays in `taxa_hora_centavos` (the name is older than this
+    option). With a monthly salary, the hour is worth salary ÷ the month's planned hours (workdays of
+    the calendar × shift, capped at the daily max), so the hour varies from month to month but a full
+    month always adds up to the salary; a fixed divisor (e.g. 220 h) would not. Consequences: a
+    holiday unmarked in Workdays raises the hour and keeps the salary; adjustments stay out of the
+    planned hours, so overtime adds to the salary and removed hours reduce it; a source that starts
+    or ends mid-month earns a proportional part. The unit belongs to the rate, not to the source, so
+    the history can mix both.

@@ -1,5 +1,5 @@
-import { rateFor, scheduleRangesFor, scheduleWeekdays } from "@/core/day";
-import type { DateKey, Job } from "@/core/types";
+import { indexData, rateEntryFor, rateFor, scheduleRangesFor, scheduleWeekdays } from "@/core/day";
+import type { CoreData, DateKey, Job } from "@/core/types";
 import { messages } from "@/i18n/language";
 import { formatDuration, formatMoney, formatRanges, formatWeekdays } from "./format";
 
@@ -17,8 +17,13 @@ export function scheduleSummary(job: Pick<Job, "schedule">): string {
   return groups.map((g) => `${formatWeekdays(g.days)}, ${g.text}`).join(" · ");
 }
 
-export function rateText(job: Job, today: DateKey): string {
-  return `${formatMoney(rateFor(job, today), job.currency)}/h`;
+/** "R$ 25,00/h" or, with a monthly salary, "R$ 5.000,00/mês · R$ 28,41/h". */
+export function rateText(job: Job, today: DateKey, data: CoreData): string {
+  const { per } = messages().common;
+  const hour = per.hour(formatMoney(rateFor(job, today, indexData(data)), job.currency));
+  const entry = rateEntryFor(job, today);
+  if (entry?.unit !== "month") return hour;
+  return `${per.month(formatMoney(entry.cents, job.currency))} · ${hour}`;
 }
 
 export function maxHoursText(job: Job): string {

@@ -8,6 +8,7 @@ import {
   indexData,
   isWorkday,
   lastPayDateBefore,
+  monthPlannedMinutes,
   monthProjection,
   nextPayDate,
   payDatesInMonth,
@@ -46,7 +47,7 @@ function job(over: Partial<Job> = {}): Job {
     maxMinutesPerDay: 8 * 60,
     archivedAt: null,
     active: true,
-    rates: [{ centsPerHour: 2500, since: "2026-12-01" }],
+    rates: [{ cents: 2500, unit: "hour", since: "2026-12-01" }],
     schedule: weekdays(MON_FRI, [9, 18]),
     ...over,
   };
@@ -116,7 +117,7 @@ describe("work window (Job 1, 9am–6pm, max 8 h, US$ 25/h)", () => {
 describe("two sources with overlapping schedules", () => {
   it("count together and the widget shows the sum", () => {
     const t1 = job({ name: "Job 1" });
-    const t2 = job({ name: "Job 2", rates: [{ centsPerHour: 1750, since: "2026-12-01" }], payCycle: "biweekly", payDay: 15 });
+    const t2 = job({ name: "Job 2", rates: [{ cents: 1750, unit: "hour", since: "2026-12-01" }], payCycle: "biweekly", payDay: 15 });
     const snap = computeSnapshot(data([t1, t2]), at(9, 12, 30), "day", "USD", null);
     expect(snap.totalCents).toBe(8750 + 6125);
     expect(snap.minutes).toBe(420);
@@ -144,7 +145,7 @@ describe("two sources with overlapping schedules", () => {
 });
 
 describe("start date months in the past", () => {
-  const j = job({ startDate: "2026-06-01", rates: [{ centsPerHour: 2500, since: "2026-06-01" }] });
+  const j = job({ startDate: "2026-06-01", rates: [{ cents: 2500, unit: "hour", since: "2026-06-01" }] });
   const d = data([j]);
   const now = at(9, 12, 30);
 
@@ -198,7 +199,7 @@ describe("end date", () => {
 
 describe("source left out of the total (planned)", () => {
   const t1 = job({ name: "Job 1" });
-  const planned = job({ name: "Planned gig", active: false, rates: [{ centsPerHour: 4000, since: "2026-12-01" }] });
+  const planned = job({ name: "Planned gig", active: false, rates: [{ cents: 4000, unit: "hour", since: "2026-12-01" }] });
   const d = data([t1, planned]);
   const now = at(9, 12, 30);
 
@@ -317,13 +318,13 @@ describe("rate change mid-month", () => {
   it("past days keep the old rate", () => {
     const j = job({
       rates: [
-        { centsPerHour: 3000, since: "2026-12-07" },
-        { centsPerHour: 2500, since: "2026-12-01" },
+        { cents: 3000, unit: "hour", since: "2026-12-07" },
+        { cents: 2500, unit: "hour", since: "2026-12-01" },
       ],
     });
-    expect(rateFor(j, "2026-12-04")).toBe(2500);
-    expect(rateFor(j, "2026-12-07")).toBe(3000);
-    expect(rateFor(j, "2026-11-01")).toBe(2500); // before the first effective date: first rate
+    expect(rateFor(j, "2026-12-04", indexData(data([j])))).toBe(2500);
+    expect(rateFor(j, "2026-12-07", indexData(data([j])))).toBe(3000);
+    expect(rateFor(j, "2026-11-01", indexData(data([j])))).toBe(2500); // before the first effective date: first rate
     const snap = computeSnapshot(data([j]), at(9, 12, 30), "month", "USD", null);
     expect(snap.totalCents).toBe(4 * 8 * 2500 + 2 * 8 * 3000 + 3.5 * 3000);
   });
@@ -361,7 +362,7 @@ describe("USD↔BRL conversion", () => {
 
   it("the widget sums sources in different currencies in the display currency", () => {
     const usd = job();
-    const brl = job({ currency: "BRL", rates: [{ centsPerHour: 5000, since: "2026-12-01" }] });
+    const brl = job({ currency: "BRL", rates: [{ cents: 5000, unit: "hour", since: "2026-12-01" }] });
     const snap = computeSnapshot(data([usd, brl]), at(9, 12, 30), "day", "BRL", 5.4);
     expect(snap.totalCents).toBeCloseTo(8750 * 5.4 + 5000 * 3.5, 6);
     expect(snap.activeCentsPerMinute).toBeCloseTo((2500 * 5.4 + 5000) / 60, 6);
@@ -370,7 +371,7 @@ describe("USD↔BRL conversion", () => {
 
   it("without an exchange rate, the source in another currency is left out and the snapshot flags it", () => {
     const usd = job();
-    const brl = job({ currency: "BRL", rates: [{ centsPerHour: 5000, since: "2026-12-01" }] });
+    const brl = job({ currency: "BRL", rates: [{ cents: 5000, unit: "hour", since: "2026-12-01" }] });
     const snap = computeSnapshot(data([usd, brl]), at(9, 12, 30), "day", "BRL", null);
     expect(snap.totalCents).toBe(5000 * 3.5);
     expect(snap.missingRate).toBe(true);
@@ -378,7 +379,7 @@ describe("USD↔BRL conversion", () => {
 
   it("the table's total row sums the sources in the display currency", () => {
     const usd = job();
-    const brl = job({ currency: "BRL", rates: [{ centsPerHour: 5000, since: "2026-12-01" }] });
+    const brl = job({ currency: "BRL", rates: [{ cents: 5000, unit: "hour", since: "2026-12-01" }] });
     const insights = computeInsights(data([usd, brl]), at(9, 12, 30));
     const [a, b] = insights;
     const t = sumInsights(insights, "BRL", 5.4);
@@ -390,7 +391,7 @@ describe("USD↔BRL conversion", () => {
 
   it("without an exchange rate, the total leaves out the source in another currency", () => {
     const usd = job();
-    const brl = job({ currency: "BRL", rates: [{ centsPerHour: 5000, since: "2026-12-01" }] });
+    const brl = job({ currency: "BRL", rates: [{ cents: 5000, unit: "hour", since: "2026-12-01" }] });
     const insights = computeInsights(data([usd, brl]), at(9, 12, 30));
     const t = sumInsights(insights, "BRL", null);
     expect(t.dayCents).toBeCloseTo(insights[1].dayCents, 6);
@@ -425,5 +426,88 @@ describe("payment and projection", () => {
   it("sumJobRange ignores days before the start and after today", () => {
     const j = job({ startDate: "2026-12-08" });
     expect(sumJobRange(j, { from: "2026-12-01", to: "2026-12-31" }, at(9, 21), indexData(data([j]))).minutes).toBe(960);
+  });
+});
+
+describe("monthly salary", () => {
+  // December 2026 has 23 weekdays: 23 × 8 h = 184 h.
+  const salary = (over: Partial<Job> = {}) =>
+    job({ rates: [{ cents: 920000, unit: "month", since: "2026-12-01" }], ...over });
+
+  it("spreads the salary over the month's planned hours", () => {
+    const j = salary();
+    const index = indexData(data([j]));
+    expect(monthPlannedMinutes(j, "2026-12", index)).toBe(184 * 60);
+    expect(rateFor(j, "2026-12-09", index)).toBe(5000);
+    const [i] = computeInsights(data([j]), at(9, 12));
+    expect(i.centsPerHour).toBe(5000);
+    expect(i.centsPerMinute).toBeCloseTo(5000 / 60, 9);
+    expect(i.dayCents).toBe(40000);
+  });
+
+  it("counts in real time like an hourly source", () => {
+    const j = salary();
+    const snap = computeSnapshot(data([j]), at(9, 12, 30), "day", "USD", null);
+    expect(snap.totalCents).toBe(17500);
+    expect(snap.activeCentsPerMinute).toBeCloseTo(5000 / 60, 9);
+  });
+
+  it("the finished month adds up to the salary, whatever the number of workdays", () => {
+    const j = salary({ startDate: "2026-01-01", rates: [{ cents: 777777, unit: "month", since: "2026-01-01" }] });
+    const index = indexData(data([j]));
+    for (const month of [2, 3, 11, 12]) {
+      expect(monthProjection(j, at(1, 12, 0, month), index).cents).toBeCloseTo(777777, 4);
+    }
+  });
+
+  it("a holiday in the confirmed month raises the hour and keeps the salary", () => {
+    const j = salary();
+    const workdays = [1, 2, 3, 4, 7, 8, 9, 10, 11, 14, 15, 16, 17, 18, 21, 22, 23, 24, 28, 29];
+    const d = data([j], [], [{ jobId: j.id, month: "2026-12", workdays, confirmedAt: "x" }]);
+    const index = indexData(d);
+    expect(rateFor(j, "2026-12-09", index)).toBe(920000 / 160);
+    expect(monthProjection(j, at(9, 12), index).cents).toBeCloseTo(920000, 4);
+  });
+
+  it("overtime adds to the salary and removed hours reduce it", () => {
+    const j = salary({ maxMinutesPerDay: 10 * 60, schedule: weekdays(MON_FRI, [9, 17]) });
+    const adj = (kind: Adjustment["kind"]): Adjustment => ({
+      id: 1, jobId: j.id, date: "2026-12-09", kind, start: null, end: null, minutes: 60,
+    });
+    const projection = (a: Adjustment) => monthProjection(j, at(9, 12), indexData(data([j], [a]))).cents;
+    expect(projection(adj("extra"))).toBeCloseTo(925000, 4);
+    expect(projection(adj("remove"))).toBeCloseTo(915000, 4);
+  });
+
+  it("a source starting mid-month earns a proportional salary", () => {
+    // Dec 16 to 31: 12 of the 23 weekdays.
+    const j = salary({ startDate: "2026-12-16" });
+    expect(monthProjection(j, at(16, 12), indexData(data([j]))).cents).toBeCloseTo(12 * 40000, 4);
+  });
+
+  it("shifts of different lengths and the daily cap enter the planned hours", () => {
+    const j = salary({ schedule: [...weekdays([1, 2, 3, 4], [9, 18]), ...weekdays([5], [9, 13])] });
+    // 19 days from Monday to Thursday (9 h, capped at 8 h) and 4 Fridays of 4 h.
+    expect(monthPlannedMinutes(j, "2026-12", indexData(data([j])))).toBe((19 * 8 + 4 * 4) * 60);
+  });
+
+  it("switching from hourly to monthly keeps the earlier days on the hourly rate", () => {
+    const j = salary({
+      rates: [
+        { cents: 2500, unit: "hour", since: "2026-12-01" },
+        { cents: 920000, unit: "month", since: "2026-12-10" },
+      ],
+    });
+    const index = indexData(data([j]));
+    expect(rateFor(j, "2026-12-09", index)).toBe(2500);
+    expect(rateFor(j, "2026-12-10", index)).toBe(5000);
+  });
+
+  it("without workdays to spread over: uses the schedule, and zero when there is none", () => {
+    const j = salary();
+    const empty = data([j], [], [{ jobId: j.id, month: "2026-12", workdays: [], confirmedAt: "x" }]);
+    expect(rateFor(j, "2026-12-09", indexData(empty))).toBe(5000);
+    const none = salary({ schedule: [] });
+    expect(rateFor(none, "2026-12-09", indexData(data([none])))).toBe(0);
   });
 });

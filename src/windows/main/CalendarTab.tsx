@@ -137,7 +137,7 @@ export function CalendarTab({
       </div>
 
       <p className="text-xs text-muted-foreground">
-        {t.calendar.footer(workdayCount, formatMoney(rateFor(job, days[0]), job.currency))}{" "}
+        {t.calendar.footer(workdayCount, t.common.per.hour(formatMoney(rateFor(job, days[0], idx), job.currency)))}{" "}
         <span className="text-money">
           {projectionDisplay === null ? formatMoney(projection, job.currency) : formatMoney(projectionDisplay, currency)}
         </span>

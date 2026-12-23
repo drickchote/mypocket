@@ -1,4 +1,4 @@
-import type { AdjustmentKind, Period } from "@/core/types";
+import type { AdjustmentKind, Period, RateUnit } from "@/core/types";
 import type { WidgetStatus } from "@/core/snapshot";
 import type { FrequencyMode, WidgetPosition } from "@/db/settings";
 
@@ -13,6 +13,11 @@ export const ptBR = {
     source: "Fonte",
     invalidDate: "Data inválida.",
     since: (date: string) => `desde ${date}`,
+    /** Amount with its unit: "R$ 25,00/h". */
+    per: { hour: (amount: string) => `${amount}/h`, month: (amount: string) => `${amount}/mês` } as Record<
+      RateUnit,
+      (amount: string) => string
+    >,
   },
   format: {
     and: "e",
@@ -59,7 +64,7 @@ export const ptBR = {
   },
   jobs: {
     emptyTitle: "Nenhuma fonte de receita ainda",
-    emptyText: "Cadastre um trabalho, freela ou qualquer receita por hora.",
+    emptyText: "Cadastre um trabalho, freela ou qualquer receita por hora ou por mês.",
     add: "Adicionar fonte de receita",
     createExamples: "Criar exemplos",
     exampleNames: ["Trabalho 1", "Trabalho 2"] as [string, string],
@@ -95,7 +100,12 @@ export const ptBR = {
     currency: "Moeda da receita",
     usd: "USD (dólar)",
     brl: "BRL (real)",
-    rate: "Taxa por hora",
+    rateUnit: "Tipo de salário",
+    rateUnits: { hour: "Por hora", month: "Por mês" } as Record<RateUnit, string>,
+    rate: { hour: "Salário por hora", month: "Salário por mês" } as Record<RateUnit, string>,
+    monthlyPreview: (hour: string, minute: string, hours: string) =>
+      `Neste mês: ${hour} por hora e ${minute} por minuto (${hours} de trabalho previstas).`,
+    monthlyHint: "O valor da hora é calculado pelos dias úteis e pelo horário de cada mês.",
     rateFormat: (example: string) => `Use um valor como ${example}.`,
     rateSince: "Nova taxa vigente desde",
     rateSinceHint: "Dias anteriores continuam com a taxa antiga; taxas registradas depois desta data são substituídas.",
@@ -160,7 +170,7 @@ export const ptBR = {
     workdayTitle: "Dia útil (clique para desmarcar)",
     dayOffTitle: "Folga/feriado (clique para marcar)",
     noScheduleTitle: "Sem horário neste dia da semana",
-    footer: (count: number, rate: string) => `${count} dias úteis · ${rate}/h · projeção`,
+    footer: (count: number, rate: string) => `${count} dias úteis · ${rate} · projeção`,
     undo: "Desfazer confirmação",
     confirm: "Confirmar mês",
     previousMonth: "Mês anterior",

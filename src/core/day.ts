@@ -3,18 +3,21 @@ import {
   addDaysKey,
   clockMinutes,
   dayOfMonth,
+  monthDays,
   monthOf,
   parseDateKey,
   toDateKey,
   weekdayOf,
 } from "./time";
-import type { Adjustment, CoreData, DateKey, Job, MonthCalendar, Range } from "./types";
+import type { Adjustment, CoreData, DateKey, Job, MonthCalendar, MonthKey, Range, RateEntry } from "./types";
 
 /** Data index for fast lookup by (source, day) and (source, month). */
 export interface CoreIndex {
   data: CoreData;
   adjustments: Map<string, Adjustment[]>;
   calendars: Map<string, MonthCalendar>;
+  /** Memo of `monthPlannedMinutes` (read once per day of the period, every second). */
+  plannedMinutes: WeakMap<Job, Map<MonthKey, number>>;
 }
 
 const indexCache = new WeakMap<CoreData, CoreIndex>();
@@ -32,7 +35,7 @@ export function indexData(data: CoreData): CoreIndex {
   }
   const calendars = new Map<string, MonthCalendar>();
   for (const c of data.calendars) calendars.set(`${c.jobId}:${c.month}`, c);
-  const index = { data, adjustments, calendars };
+  const index: CoreIndex = { data, adjustments, calendars, plannedMinutes: new WeakMap() };
   indexCache.set(data, index);
   return index;
 }
@@ -70,15 +73,46 @@ export function isJobActiveOn(job: Job, day: DateKey): boolean {
   return true;
 }
 
-/** Rate (cents/hour) in effect on the day. */
-export function rateFor(job: Job, day: DateKey): number {
-  if (job.rates.length === 0) return 0;
+/** Rate in effect on the day, as registered (per hour or per month). Null if the source has none. */
+export function rateEntryFor(job: Job, day: DateKey): RateEntry | null {
+  if (job.rates.length === 0) return null;
   const sorted = [...job.rates].sort((a, b) => (a.since < b.since ? -1 : a.since > b.since ? 1 : 0));
-  let rate = sorted[0].centsPerHour;
+  let rate = sorted[0];
   for (const r of sorted) {
-    if (r.since <= day) rate = r.centsPerHour;
+    if (r.since <= day) rate = r;
   }
   return rate;
+}
+
+/**
+ * Minutes a monthly salary pays for: the month's workdays × their shift (capped at the daily max).
+ * Covers the whole month even if the source starts or ends in the middle of it (the salary is then
+ * prorated) and ignores adjustments, so overtime adds to the salary and removed hours reduce it.
+ * A month confirmed without any workday falls back to the schedule's weekdays.
+ */
+export function monthPlannedMinutes(job: Job, month: MonthKey, index: CoreIndex): number {
+  let months = index.plannedMinutes.get(job);
+  if (!months) index.plannedMinutes.set(job, (months = new Map()));
+  const cached = months.get(month);
+  if (cached !== undefined) return cached;
+
+  const days = monthDays(month);
+  const byWeekday = Array.from({ length: 7 }, (_, wd) =>
+    Math.min(job.maxMinutesPerDay, measure(scheduleRangesFor(job, wd))),
+  );
+  const sum = (list: DateKey[]) => list.reduce((total, d) => total + byWeekday[weekdayOf(d)], 0);
+  const minutes = sum(days.filter((d) => isWorkday(job, d, index))) || sum(days);
+  months.set(month, minutes);
+  return minutes;
+}
+
+/** Value of the hour (cents, with fraction) on the day. A monthly salary is spread over the month's planned hours. */
+export function rateFor(job: Job, day: DateKey, index: CoreIndex): number {
+  const rate = rateEntryFor(job, day);
+  if (!rate) return 0;
+  if (rate.unit === "hour") return rate.cents;
+  const minutes = monthPlannedMinutes(job, monthOf(day), index);
+  return minutes > 0 ? (rate.cents * 60) / minutes : 0;
 }
 
 /** Length of a "full day": min(cap, longest daily shift in the schedule). */
@@ -119,7 +153,7 @@ const EMPTY = (day: DateKey, centsPerHour: number): DayResult => ({
  * Past days count in full; future days are worth zero; today counts up to `now`.
  */
 export function computeJobDay(job: Job, day: DateKey, now: Date, index: CoreIndex): DayResult {
-  const centsPerHour = rateFor(job, day);
+  const centsPerHour = rateFor(job, day, index);
   if (!isJobActiveOn(job, day)) return EMPTY(day, centsPerHour);
 
   const today = toDateKey(now);

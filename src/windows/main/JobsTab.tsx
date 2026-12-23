@@ -80,6 +80,7 @@ export function JobsTab({ data, now }: { data: CoreData; now: Date }) {
         <JobCard
           key={job.id}
           job={job}
+          data={data}
           now={now}
           onEdit={() => setEditing(job.id)}
           onDelete={() => setToDelete(job)}
@@ -96,6 +97,7 @@ export function JobsTab({ data, now }: { data: CoreData; now: Date }) {
             <JobCard
               key={job.id}
               job={job}
+              data={data}
               now={now}
               onEdit={() => setEditing(job.id)}
               onDelete={() => setToDelete(job)}
@@ -130,11 +132,13 @@ export function JobsTab({ data, now }: { data: CoreData; now: Date }) {
 
 function JobCard({
   job,
+  data,
   now,
   onEdit,
   onDelete,
 }: {
   job: Job;
+  data: CoreData;
   now: Date;
   onEdit: () => void;
   onDelete: () => void;
@@ -170,7 +174,7 @@ function JobCard({
           {ended && <Badge variant="outline">{t.jobs.ended}</Badge>}
           {!job.archivedAt && !job.active && <Badge variant="outline">{t.jobs.outOfTotal}</Badge>}
         </div>
-        <p className="text-sm text-money tabular">{rateText(job, today)}</p>
+        <p className="text-sm text-money tabular">{rateText(job, today, data)}</p>
         <p className="text-xs text-muted-foreground">
           {scheduleSummary(job)} · {maxHoursText(job)}
         </p>

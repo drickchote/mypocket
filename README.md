@@ -83,7 +83,7 @@ To uninstall: `sudo apt remove my-pocket`.
 
 ## Usage
 
-- **Sources**: register as many income sources as you want (hourly rate in USD or BRL, start date —
+- **Sources**: register as many income sources as you want (hourly rate or monthly salary in USD or BRL, start date —
   it can be in the past —, optional end, pay cycle, schedule and max hours per day). With
   no source, the **Create examples** link creates the plan's Job 1 and Job 2. The checkbox on each
   card turns the source on/off in the totals (off = planned only).
